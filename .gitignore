@@ -1,0 +1,28 @@
+# Generated code and build artifacts
+.dart_tool/
+.flutter-plugins-dependencies
+.flutter-plugins
+.packages
+build/
+coverage/
+
+# IDE files (VS Code, Android Studio, Xcode)
+.idea/
+.vscode/
+*.iml
+.DS_Store # macOS system file
+
+# Dependency caches
+.pub-cache/
+
+# Platform-specific artifacts
+# Android
+android/local.properties
+android/key.properties
+android/.gradle/
+
+# iOS/macOS
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+macos/.symlinks/
+macos/Flutter/Generated.xcconfig
