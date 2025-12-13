@@ -47,3 +47,9 @@
 	<true/>
 </dict>
 </plist>
+<key>NSCameraUsageDescription</key>
+	<string>We need camera access to scan fossils</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>We need photo library access to save fossil images</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access for video recording</string>
