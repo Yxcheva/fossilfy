@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/login_page.dart';
 import 'screens/collection_screen.dart';
 import 'screens/scan/scan_screen.dart';
 
@@ -13,13 +14,59 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Fossil Finds',
+      title: 'Fossilfy',
       theme: ThemeData(
         primarySwatch: Colors.grey,
         scaffoldBackgroundColor: Colors.white,
         fontFamily: 'Roboto',
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6FC874)),
       ),
-      home: const MainPageView(),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigateToLogin();
+    });
+  }
+
+  _navigateToLogin() async {
+    await Future.delayed(const Duration(seconds: 3));
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF6FC874),
+      body: const Center(
+        child: Text(
+          'Fossilfy',
+          style: TextStyle(
+            fontSize: 48,
+            fontWeight: FontWeight.w300,
+            color: Colors.white,
+            letterSpacing: 2,
+          ),
+        ),
+      ),
     );
   }
 }
