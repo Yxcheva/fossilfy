@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'screens/login_page.dart';
 import 'screens/collection_screen.dart';
 import 'screens/scan/scan_screen.dart';
-import 'screens/profile_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -98,7 +97,6 @@ class _MainPageViewState extends State<MainPageView> {
             children: const [
               CollectionScreen(),
               ScanScreen(),
-              ProfilePage(),
             ],
           ),
           Positioned(
@@ -111,8 +109,6 @@ class _MainPageViewState extends State<MainPageView> {
                 _buildPageIndicator(0),
                 const SizedBox(width: 10),
                 _buildPageIndicator(1),
-                const SizedBox(width: 10),
-                _buildPageIndicator(2),
               ],
             ),
           ),

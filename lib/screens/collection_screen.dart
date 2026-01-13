@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/fossil.dart';
 import '../services/fossil_service.dart';
 import 'review_panel.dart';
+import 'profile_page.dart';
 
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
@@ -158,10 +159,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
             ),
           ),
-          const CircleAvatar(
-            backgroundColor: Colors.black,
-            radius: 16,
-            child: Icon(Icons.person, color: Colors.white, size: 20),
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
+              );
+            },
+            child: const CircleAvatar(
+              backgroundColor: Colors.black,
+              radius: 16,
+              child: Icon(Icons.person, color: Colors.white, size: 20),
+            ),
           ),
         ],
       ),
