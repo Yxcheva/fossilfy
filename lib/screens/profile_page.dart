@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
-import '../models/fossil.dart';
-import '../services/fossil_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/fossil_model.dart';
+import '../models/user_model.dart';
 import '../models/user_profile.dart';
+import '../services/firestore_service.dart';
+import '../services/auth_service.dart';
 import '../services/user_profile_service.dart';
 import 'collection_screen.dart';
 import 'edit_profile_screen.dart';
@@ -15,24 +18,40 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final FossilService _fossilService = FossilService();
+  final FirestoreService _firestoreService = FirestoreService();
   final UserProfileService _profileService = UserProfileService();
+  final AuthService _authService = AuthService();
   
-  late List<Fossil> myCollection;
-  late List<Fossil> recentFinds;
+  List<FossilModel> myCollection = [];
+  List<FossilModel> recentFinds = [];
   UserProfile? _userProfile;
+  UserModel? _userModel;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    myCollection = _fossilService.getMyCollection();
-    recentFinds = myCollection.take(2).toList(); // Get 2 most recent
-    _loadProfile();
+    _loadData();
   }
 
-  Future<void> _loadProfile() async {
+  Future<void> _loadData() async {
+    String? userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) return;
+
+    // Load user model
+    _userModel = await _authService.getUserData(userId);
+
+    // Load profile
     final profile = await _profileService.loadProfile();
+
+    // Load user's approved fossils
+    _firestoreService.getUserApprovedFossils(userId).listen((fossils) {
+      setState(() {
+        myCollection = fossils;
+        recentFinds = fossils.take(2).toList();
+      });
+    });
+
     setState(() {
       _userProfile = profile;
       _isLoading = false;
@@ -54,7 +73,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           
             Positioned(
-              top: 130, // Moved down from 120 to accommodate larger image
+              top: 130,
               left: 0,
               right: 0,
               child: _buildProfileImage(),
@@ -67,9 +86,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildGreenHeader() {
     return Container(
-      height: 210, // Increased from 180 to move green section down
+      height: 210,
       decoration: const BoxDecoration(
-        color: Color(0xFF6FC874), // Exact green from your screenshot
+        color: Color(0xFF6FC874),
       ),
       child: SafeArea(
         child: Padding(
@@ -96,9 +115,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           builder: (context) => const EditProfileScreen(),
                         ),
                       );
-                      // Reload profile if it was updated
                       if (updated == true) {
-                        _loadProfile();
+                        _loadData();
                       }
                     },
                     child: const Icon(
@@ -171,7 +189,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(top: 120, left: 20, right: 20, bottom: 20), // Increased from 80 to 120
+        padding: const EdgeInsets.only(top: 120, left: 20, right: 20, bottom: 20),
         child: Column(
           children: [
             _buildProfileInfo(),
@@ -192,7 +210,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return Column(
       children: [
         Text(
-          _userProfile?.name ?? 'Olivia Smith',
+          _userProfile?.name ?? _userModel?.username ?? 'Fossil Hunter',
           style: const TextStyle(
             fontSize: 35,
             color: Colors.black,
@@ -268,6 +286,10 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildRecentFindsSection() {
+    if (recentFinds.isEmpty) {
+      return const SizedBox();
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -282,9 +304,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ),
-        // Use a fixed height container to maintain aspect ratio
         SizedBox(
-          height: 180, // Adjust height to match aspect ratio
+          height: 180,
           child: Row(
             children: recentFinds.map((fossil) => Expanded(
               child: Container(
@@ -298,21 +319,23 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildFossilCard(Fossil fossil) {
+  Widget _buildFossilCard(FossilModel fossil) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: AspectRatio(
-        aspectRatio: 0.85, // Same aspect ratio as collection page
+        aspectRatio: 0.85,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Background color matching collection page style
-            Container(
-              color: Color(fossil.colorSeed),
-              child: const Icon(Icons.image, size: 50, color: Colors.white54),
+            Image.network(
+              fossil.imageUrls.first,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => Container(
+                color: Colors.grey[300],
+                child: const Icon(Icons.image, size: 50, color: Colors.white54),
+              ),
             ),
 
-            // Bottom gradient with fossil info
             Positioned(
               bottom: 0, left: 0, right: 0,
               child: Container(
@@ -329,22 +352,23 @@ class _ProfilePageState extends State<ProfilePage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      fossil.name,
+                      fossil.correctedName ?? fossil.name,
                       style: const TextStyle(
                         color: Colors.white, 
                         fontWeight: FontWeight.bold, 
                         fontSize: 16
                       ),
                     ),
-                    Text(
-                      fossil.scientificName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70, 
-                        fontSize: 11
+                    if (fossil.scientificName != null)
+                      Text(
+                        fossil.scientificName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70, 
+                          fontSize: 11
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -358,7 +382,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildMenuSection() {
     return Column(
       children: [
-        const SizedBox(height: 20), // Added padding above "Try Fossil Quiz"
+        const SizedBox(height: 20),
         _buildMenuTile(
           'Try Fossil Quiz',
           Icons.quiz,
@@ -380,7 +404,6 @@ class _ProfilePageState extends State<ProfilePage> {
           hasDropdown: true,
         ),
         const SizedBox(height: 20),
-        // View Full Collection Button
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
