@@ -7,6 +7,7 @@ import '../models/user_model.dart';
 import '../models/fossil_model.dart';
 import '../widgets/review_panel.dart';
 import 'fossil_detail_screen.dart';
+import 'profile_page.dart';
 
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
@@ -88,8 +89,22 @@ class _CollectionScreenState extends State<CollectionScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const SizedBox(width: 40), // Placeholder for spacing
+          const SizedBox(width: 40),
           const Spacer(),
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
+              );
+            },
+            child: const CircleAvatar(
+              backgroundColor: Colors.black,
+              radius: 18,
+              child: Icon(Icons.person, color: Colors.white, size: 20),
+            ),
+          ),
+          const SizedBox(width: 10),
           GestureDetector(
             onTap: () async {
               await AuthService().signOut();
