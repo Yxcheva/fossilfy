@@ -19,9 +19,27 @@ class ScanScreen extends StatelessWidget {
           child: Container(
             width: 200,
             height: 200,
-            decoration: const BoxDecoration(
-              color: Color(0xFF6CC26D),
+            decoration: BoxDecoration(
+              color: const Color(0xFF6CC26D),
               shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF6CC26D).withOpacity(0.4),
+                  blurRadius: 20,
+                  spreadRadius: 5,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF6CC26D).withOpacity(0.2),
+                  blurRadius: 40,
+                  spreadRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white,
+                width: 4,
+              ),
             ),
             alignment: Alignment.center,
             child: const Text(
@@ -30,6 +48,7 @@ class ScanScreen extends StatelessWidget {
                 color: Colors.white,
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
+                letterSpacing: 2,
               ),
             ),
           ),
