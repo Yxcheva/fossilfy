@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
+import '../../services/user_profile_service.dart';
 import '../../models/user_model.dart';
+import '../../models/user_profile.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -11,7 +13,7 @@ class SignUpPage extends StatefulWidget {
 
 class _SignUpPageState extends State<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
@@ -21,7 +23,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
@@ -34,13 +36,22 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() => _isLoading = true);
 
     try {
+      // Create user account
       UserModel? user = await AuthService().signUp(
         email: _emailController.text.trim(),
-        username: _usernameController.text.trim(),
+        username: _nameController.text.trim(),
         password: _passwordController.text,
       );
 
       if (user == null) throw 'Sign up failed';
+
+      // Create default profile with user's name and Beginner level
+      final profile = UserProfile(
+        name: _nameController.text.trim(),
+        title: 'Beginner Fossil Hunter',
+        experienceLevel: 'Beginner',
+      );
+      await UserProfileService().saveProfile(profile);
 
       if (!mounted) return;
 
@@ -112,13 +123,13 @@ class _SignUpPageState extends State<SignUpPage> {
                   ),
                   const SizedBox(height: 28),
 
-                  // Username
-                  const Text('Username', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                  // Name (changed from Username)
+                  const Text('Full Name', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 8),
                   TextFormField(
-                    controller: _usernameController,
+                    controller: _nameController,
                     decoration: InputDecoration(
-                      hintText: 'fossils4ever123',
+                      hintText: 'John Smith',
                       hintStyle: TextStyle(color: Colors.grey[400]),
                       filled: true,
                       fillColor: Colors.grey[100],
@@ -128,7 +139,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     ),
-                    validator: (v) => (v == null || v.isEmpty) ? 'Please enter a username' : null,
+                    validator: (v) => (v == null || v.isEmpty) ? 'Please enter your name' : null,
                   ),
                   const SizedBox(height: 20),
 

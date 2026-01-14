@@ -22,16 +22,16 @@ class UserProfile {
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
-      name: json['name'] ?? 'Olivia Smith',
-      title: json['title'] ?? 'Amateur Fossil Hunter',
-      experienceLevel: json['experienceLevel'] ?? 'Amateur',
+      name: json['name'] ?? 'Fossil Hunter',
+      title: json['title'] ?? 'Beginner Fossil Hunter',
+      experienceLevel: json['experienceLevel'] ?? 'Beginner',
       imagePath: json['imagePath'],
     );
   }
 
   static UserProfile get defaultProfile => UserProfile(
-        name: 'Olivia Smith',
-        title: 'Amateur Fossil Hunter',
-        experienceLevel: 'Amateur',
+        name: 'Fossil Hunter',
+        title: 'Beginner Fossil Hunter',
+        experienceLevel: 'Beginner',
       );
 }
