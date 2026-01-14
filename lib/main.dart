@@ -10,6 +10,7 @@ import 'models/fossil_model.dart';
 import 'screens/auth/login_page.dart';
 import 'screens/collection_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/map_screen.dart';
 import 'screens/expert/unreviewed_list_screen.dart';
 import 'widgets/review_panel.dart';
 
@@ -90,8 +91,8 @@ class MainPageView extends StatefulWidget {
 }
 
 class _MainPageViewState extends State<MainPageView> {
-  final PageController _pageController = PageController(initialPage: 0);
-  int _currentPage = 0;
+  final PageController _pageController = PageController(initialPage: 1); // Start at Collection (middle)
+  int _currentPage = 1;
   bool _showPanel = false;
 
   @override
@@ -107,13 +108,14 @@ class _MainPageViewState extends State<MainPageView> {
               setState(() => _currentPage = page);
             },
             children: const [
-              CollectionScreen(),
-              ScanScreen(),
+              MapScreen(),        // Page 0 (left)
+              CollectionScreen(), // Page 1 (middle)
+              ScanScreen(),       // Page 2 (right)
             ],
           ),
           
-          // Badge overlay (top left on collection page)
-          if (_currentPage == 0 && currentUserId != null)
+          // Badge overlay (top left on collection page only)
+          if (_currentPage == 1 && currentUserId != null)
             Positioned(
               top: 50,
               left: 20,
@@ -128,9 +130,11 @@ class _MainPageViewState extends State<MainPageView> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildPageIndicator(0),
+                _buildPageIndicator(0), // Map
                 const SizedBox(width: 10),
-                _buildPageIndicator(1),
+                _buildPageIndicator(1), // Collection
+                const SizedBox(width: 10),
+                _buildPageIndicator(2), // Scan
               ],
             ),
           ),
