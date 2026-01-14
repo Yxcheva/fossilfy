@@ -4,7 +4,9 @@ import 'scan_progress.dart';
 import 'final_confirmation_screen.dart';
 
 class AnalysisScreen extends StatefulWidget {
-  const AnalysisScreen({super.key});
+  final Map<String, String> userAnswers;
+
+  const AnalysisScreen({super.key, required this.userAnswers});
 
   @override
   State<AnalysisScreen> createState() => _AnalysisScreenState();
@@ -16,7 +18,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 5), () => setState(() => _isLoading = false));
+    // Mock AI analysis - just wait 5 seconds
+    Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    });
   }
 
   @override
@@ -24,7 +31,9 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("AI Analysis", style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white, elevation: 0, iconTheme: const IconThemeData(color: Colors.black),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: Column(
         children: [
@@ -47,10 +56,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                       children: [
                         const Text("Likely Match", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 20),
-                        Container(height: 200, width: double.infinity, color: Colors.grey[300], alignment: Alignment.center, child: const Text("Result Image")),
+                        Container(
+                          height: 200,
+                          width: double.infinity,
+                          color: Colors.grey[300],
+                          alignment: Alignment.center,
+                          child: const Text("Result Image"),
+                        ),
                         const SizedBox(height: 20),
                         const Text("Shark Tooth", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                        const Text("(Carcharhinus spp.)", style: TextStyle(fontSize: 18, fontStyle: FontStyle.italic, color: Colors.grey)),
+                        const Text(
+                          "(Carcharhinus spp.)",
+                          style: TextStyle(fontSize: 18, fontStyle: FontStyle.italic, color: Colors.grey),
+                        ),
                         const SizedBox(height: 20),
                         const Text("82%", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
                         const Text("Confidence", style: TextStyle(color: Colors.grey)),
@@ -71,7 +89,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       floatingActionButton: !_isLoading
           ? FloatingActionButton(
               backgroundColor: const Color(0xFF6CC26D),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FinalConfirmationScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => FinalConfirmationScreen(userAnswers: widget.userAnswers),
+                ),
+              ),
               child: const Icon(Icons.arrow_forward, color: Colors.white),
             )
           : null,

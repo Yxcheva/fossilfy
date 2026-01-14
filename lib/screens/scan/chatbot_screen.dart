@@ -11,6 +11,8 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   int _questionIndex = 0;
+  final Map<String, String> _userAnswers = {}; // Store answers here
+
   final List<Map<String, dynamic>> _questions = [
     {
       'question': 'What is the shape of the object?',
@@ -56,13 +58,18 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       margin: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: Text(data['question']),
                     ),
                     if (data['isMap'] == true)
                       Container(
-                        height: 150, margin: const EdgeInsets.symmetric(vertical: 8),
-                        color: Colors.grey[300], alignment: Alignment.center,
+                        height: 150,
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        color: Colors.grey[300],
+                        alignment: Alignment.center,
                         child: const Text("Map Placeholder"),
                       ),
                     if (index == _questionIndex)
@@ -71,11 +78,21 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white, foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.grey)),
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                side: const BorderSide(color: Colors.grey),
+                              ),
                               elevation: 0,
                             ),
-                            onPressed: () => setState(() => _questionIndex++),
+                            onPressed: () {
+                              setState(() {
+                                // Store the answer
+                                _userAnswers[data['question']] = answer;
+                                _questionIndex++;
+                              });
+                            },
                             child: Text(answer),
                           ),
                         );
@@ -87,9 +104,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           padding: const EdgeInsets.all(12),
                           margin: const EdgeInsets.symmetric(vertical: 8),
                           decoration: const BoxDecoration(
-                            color: Color(0xFFDCF8C6), borderRadius: BorderRadius.all(Radius.circular(20)),
+                            color: Color(0xFFDCF8C6),
+                            borderRadius: BorderRadius.all(Radius.circular(20)),
                           ),
-                          child: Text(data['answers'][0]),
+                          child: Text(_userAnswers[data['question']] ?? data['answers'][0]),
                         ),
                       ),
                   ],
@@ -102,7 +120,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       floatingActionButton: _questionIndex == _questions.length
           ? FloatingActionButton(
               backgroundColor: const Color(0xFF6CC26D),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AnalysisScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AnalysisScreen(userAnswers: _userAnswers),
+                ),
+              ),
               child: const Icon(Icons.arrow_forward, color: Colors.white),
             )
           : null,

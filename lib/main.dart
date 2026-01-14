@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
-import 'screens/login_page.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:ui';
+import 'firebase_options.dart';
+import 'services/auth_service.dart';
+import 'services/firestore_service.dart';
+import 'models/user_model.dart';
+import 'models/fossil_model.dart';
+import 'screens/auth/login_page.dart';
 import 'screens/collection_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/expert/unreviewed_list_screen.dart';
+import 'widgets/review_panel.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const MyApp());
 }
 
@@ -19,60 +33,57 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.grey,
         scaffoldBackgroundColor: Colors.white,
         fontFamily: 'Roboto',
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6FC874)),
       ),
-      home: const SplashScreen(),
+      home: const AuthWrapper(),
     );
   }
 }
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _navigateToLogin();
-    });
-  }
-
-  _navigateToLogin() async {
-    await Future.delayed(const Duration(seconds: 3));
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-      );
-    }
-  }
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF6FC874),
-      body: const Center(
-        child: Text(
-          'Fossilfy',
-          style: TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.w300,
-            color: Colors.white,
-            letterSpacing: 2,
-          ),
-        ),
-      ),
+    return StreamBuilder<User?>(
+      stream: AuthService().authStateChanges,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const LoginPage();
+        }
+
+        return FutureBuilder<UserModel?>(
+          future: AuthService().getUserData(snapshot.data!.uid),
+          builder: (context, userSnapshot) {
+            if (userSnapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            if (!userSnapshot.hasData) {
+              return const LoginPage();
+            }
+
+            UserModel user = userSnapshot.data!;
+
+            return MainPageView(userRole: user.role);
+          },
+        );
+      },
     );
   }
 }
 
 class MainPageView extends StatefulWidget {
-  const MainPageView({super.key});
+  final String userRole;
+  
+  const MainPageView({super.key, required this.userRole});
 
   @override
   State<MainPageView> createState() => _MainPageViewState();
@@ -81,24 +92,35 @@ class MainPageView extends StatefulWidget {
 class _MainPageViewState extends State<MainPageView> {
   final PageController _pageController = PageController(initialPage: 0);
   int _currentPage = 0;
+  bool _showPanel = false;
 
   @override
   Widget build(BuildContext context) {
+    String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    
     return Scaffold(
       body: Stack(
         children: [
           PageView(
             controller: _pageController,
             onPageChanged: (int page) {
-              setState(() {
-                _currentPage = page;
-              });
+              setState(() => _currentPage = page);
             },
             children: const [
               CollectionScreen(),
               ScanScreen(),
             ],
           ),
+          
+          // Badge overlay (top left on collection page)
+          if (_currentPage == 0 && currentUserId != null)
+            Positioned(
+              top: 50,
+              left: 20,
+              child: _buildBadge(currentUserId),
+            ),
+
+          // Page indicators
           Positioned(
             bottom: 40,
             left: 0,
@@ -112,9 +134,124 @@ class _MainPageViewState extends State<MainPageView> {
               ],
             ),
           ),
+
+          // Panel overlay for regular users
+          if (_showPanel)
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _showPanel = false),
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0),
+                    child: Container(color: Colors.black.withOpacity(0.2)),
+                  ),
+                ),
+              ),
+            ),
+
+          if (_showPanel && widget.userRole == 'user' && currentUserId != null)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: StreamBuilder<List<FossilModel>>(
+                stream: FirestoreService().getUserPendingFossils(currentUserId),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const SizedBox();
+                  }
+                  return ReviewPanel(
+                    pendingItems: snapshot.data!,
+                    onClose: () => setState(() => _showPanel = false),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Widget _buildBadge(String userId) {
+    if (widget.userRole == 'expert') {
+      // Experts see "Waiting for Reviews" - all pending fossils
+      return StreamBuilder(
+        stream: FirestoreService().getUnreviewedFossils(),
+        builder: (context, snapshot) {
+          int count = snapshot.data?.length ?? 0;
+          return GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UnreviewedListScreen(),
+                ),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6CC26D),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.assignment, color: Colors.white, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Reviews ($count)',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } else {
+      // Users see their own pending count - opens panel
+      return StreamBuilder(
+        stream: FirestoreService().getUserPendingFossils(userId),
+        builder: (context, snapshot) {
+          int count = snapshot.data?.length ?? 0;
+          return GestureDetector(
+            onTap: () => setState(() => _showPanel = !_showPanel),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6CC26D),
+                shape: BoxShape.circle,
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                "$count",
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
   }
 
   Widget _buildPageIndicator(int index) {

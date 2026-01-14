@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "63792679296",
+    "project_id": "fossilfy-adf61",
+    "storage_bucket": "fossilfy-adf61.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:63792679296:android:a2690932cb61a19203d965",
+        "android_client_info": {
+          "package_name": "com.example.fossilfy_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkKT0wfYQtmrI2c219Z7oX2bSS97o4GQQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

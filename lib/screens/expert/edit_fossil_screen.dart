@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/firestore_service.dart';
+import '../../models/fossil_model.dart';
+import 'widgets/common_widgets.dart';
+
+class EditFossilScreen extends StatefulWidget {
+  final FossilModel fossil;
+  const EditFossilScreen({super.key, required this.fossil});
+
+  @override
+  State<EditFossilScreen> createState() => _EditFossilScreenState();
+}
+
+class _EditFossilScreenState extends State<EditFossilScreen> {
+  late final TextEditingController _name;
+  late final TextEditingController _comments;
+  final FirestoreService _firestoreService = FirestoreService();
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(
+      text: widget.fossil.correctedName ?? widget.fossil.name,
+    );
+    _comments = TextEditingController(
+      text: widget.fossil.expertComments ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _comments.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    final correctedName = _name.text.trim();
+    final comments = _comments.text.trim();
+
+    if (correctedName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a name')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      String? expertId = FirebaseAuth.instance.currentUser?.uid;
+      if (expertId == null) throw 'Not logged in';
+
+      // Update with both name and comments, and mark as approved
+      await _firestoreService.markAsReviewed(
+        fossilId: widget.fossil.id,
+        expertId: expertId,
+        correctedName: correctedName,
+        expertComments: comments.isEmpty ? null : comments,
+      );
+
+      if (!mounted) return;
+      
+      // Return the updated fossil
+      final updated = widget.fossil.copyWith(
+        correctedName: correctedName,
+        expertComments: comments.isEmpty ? null : comments,
+        status: 'approved',
+        expertId: expertId,
+        reviewedAt: DateTime.now(),
+      );
+      
+      Navigator.of(context).pop(updated);
+    } catch (e) {
+      setState(() => _isSaving = false);
+      
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7F7),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  CircleIconButton(
+                    icon: Icons.arrow_back,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: AspectRatio(
+                  aspectRatio: 16 / 11,
+                  child: Image.network(
+                    widget.fossil.imageUrls.first,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey[300],
+                      child: const Icon(Icons.broken_image, size: 50),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Name of fossil',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.grey.shade800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SoftTextField(controller: _name, hint: 'Input name here'),
+              const SizedBox(height: 16),
+
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Additional comments',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.grey.shade800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SoftTextField(
+                controller: _comments,
+                hint: 'Input comments here',
+                maxLines: 6,
+              ),
+
+              const Spacer(),
+              
+              _isSaving
+                  ? const CircularProgressIndicator()
+                  : PrimaryButton(label: 'Confirm & Approve', onTap: _confirm),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
