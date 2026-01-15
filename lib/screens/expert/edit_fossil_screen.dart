@@ -53,7 +53,6 @@ class _EditFossilScreenState extends State<EditFossilScreen> {
       String? expertId = FirebaseAuth.instance.currentUser?.uid;
       if (expertId == null) throw 'Not logged in';
 
-      // Update with both name and comments, and mark as approved
       await _firestoreService.markAsReviewed(
         fossilId: widget.fossil.id,
         expertId: expertId,
@@ -63,7 +62,6 @@ class _EditFossilScreenState extends State<EditFossilScreen> {
 
       if (!mounted) return;
       
-      // Return the updated fossil
       final updated = widget.fossil.copyWith(
         correctedName: correctedName,
         expertComments: comments.isEmpty ? null : comments,
@@ -88,11 +86,11 @@ class _EditFossilScreenState extends State<EditFossilScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F7),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          child: Column(
-            children: [
-              Row(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Row(
                 children: [
                   CircleIconButton(
                     icon: Icons.arrow_back,
@@ -101,64 +99,70 @@ class _EditFossilScreenState extends State<EditFossilScreen> {
                   const Spacer(),
                 ],
               ),
-              const SizedBox(height: 12),
-
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: AspectRatio(
-                  aspectRatio: 16 / 11,
-                  child: Image.network(
-                    widget.fossil.imageUrls.first,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: Colors.grey[300],
-                      child: const Icon(Icons.broken_image, size: 50),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 11,
+                        child: Image.network(
+                          widget.fossil.imageUrls.first,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: Colors.grey[300],
+                            child: const Icon(Icons.broken_image, size: 50),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Name of fossil',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SoftTextField(controller: _name, hint: 'Input name here'),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Additional comments',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SoftTextField(
+                      controller: _comments,
+                      hint: 'Input comments here',
+                      maxLines: 6,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Name of fossil',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SoftTextField(controller: _name, hint: 'Input name here'),
-              const SizedBox(height: 16),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Additional comments',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SoftTextField(
-                controller: _comments,
-                hint: 'Input comments here',
-                maxLines: 6,
-              ),
-
-              const Spacer(),
-              
-              _isSaving
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: _isSaving
                   ? const CircularProgressIndicator()
                   : PrimaryButton(label: 'Confirm & Approve', onTap: _confirm),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

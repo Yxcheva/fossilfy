@@ -11,7 +11,8 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   int _questionIndex = 0;
-  final Map<String, String> _userAnswers = {}; // Store answers here
+  final Map<String, String> _userAnswers = {};
+  final Map<int, TextEditingController> _textControllers = {};
 
   final List<Map<String, dynamic>> _questions = [
     {
@@ -32,6 +33,31 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       'isMap': true,
     },
   ];
+
+  @override
+  void dispose() {
+    for (var controller in _textControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _handleAnswer(int questionIndex, String answer) {
+    setState(() {
+      _userAnswers[_questions[questionIndex]['question']] = answer;
+      _questionIndex++;
+    });
+  }
+
+  void _handleCustomAnswer(int questionIndex) {
+    final controller = _textControllers[questionIndex];
+    if (controller != null && controller.text.isNotEmpty) {
+      setState(() {
+        _userAnswers[_questions[questionIndex]['question']] = controller.text;
+        _questionIndex++;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +98,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                         alignment: Alignment.center,
                         child: const Text("Map Placeholder"),
                       ),
-                    if (index == _questionIndex)
+                    if (index == _questionIndex) ...[
                       ...data['answers'].map<Widget>((answer) {
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -86,17 +112,49 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                               ),
                               elevation: 0,
                             ),
-                            onPressed: () {
-                              setState(() {
-                                // Store the answer
-                                _userAnswers[data['question']] = answer;
-                                _questionIndex++;
-                              });
-                            },
+                            onPressed: () => _handleAnswer(index, answer),
                             child: Text(answer),
                           ),
                         );
                       }).toList(),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Or type your own answer:',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _textControllers.putIfAbsent(
+                                index,
+                                () => TextEditingController(),
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Type here...',
+                                filled: true,
+                                fillColor: Colors.grey[100],
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            onPressed: () => _handleCustomAnswer(index),
+                            icon: const Icon(Icons.send),
+                            color: const Color(0xFF6CC26D),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (index < _questionIndex)
                       Align(
                         alignment: Alignment.centerRight,
@@ -107,7 +165,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                             color: Color(0xFFDCF8C6),
                             borderRadius: BorderRadius.all(Radius.circular(20)),
                           ),
-                          child: Text(_userAnswers[data['question']] ?? data['answers'][0]),
+                          child: Text(_userAnswers[data['question']] ?? ''),
                         ),
                       ),
                   ],

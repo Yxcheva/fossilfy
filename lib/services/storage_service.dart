@@ -31,6 +31,29 @@ class StorageService {
     }
   }
 
+  Future<String> uploadProfilePicture({
+    required String userId,
+    required File imageFile,
+  }) async {
+    try {
+      String path = 'profile_pictures/$userId/profile.jpg';
+      UploadTask uploadTask = _storage.ref(path).putFile(imageFile);
+      TaskSnapshot snapshot = await uploadTask;
+      String downloadUrl = await snapshot.ref.getDownloadURL();
+      return downloadUrl;
+    } catch (e) {
+      throw 'Failed to upload profile picture';
+    }
+  }
+
+  Future<void> deleteProfilePicture(String userId) async {
+    try {
+      String path = 'profile_pictures/$userId/profile.jpg';
+      await _storage.ref(path).delete();
+    } catch (e) {
+    }
+  }
+
   Future<void> deleteFossilImages({
     required String userId,
     required String fossilId,
@@ -43,7 +66,6 @@ class StorageService {
         }
       });
     } catch (e) {
-      // Silent fail
     }
   }
 }

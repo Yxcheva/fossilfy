@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../services/user_profile_service.dart';
 import '../models/user_model.dart';
+import '../models/user_profile.dart';
 import '../models/fossil_model.dart';
 import '../widgets/review_panel.dart';
 import 'fossil_detail_screen.dart';
@@ -18,11 +20,26 @@ class CollectionScreen extends StatefulWidget {
 
 class _CollectionScreenState extends State<CollectionScreen> {
   final FirestoreService _firestoreService = FirestoreService();
+  final UserProfileService _profileService = UserProfileService();
   final TextEditingController _searchController = TextEditingController();
 
   bool _showPanel = false;
   int _selectedToggleIndex = 0;
   bool _isSearching = false;
+  UserProfile? _currentUserProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserProfile();
+  }
+
+  Future<void> _loadCurrentUserProfile() async {
+    final profile = await _profileService.loadProfile();
+    setState(() {
+      _currentUserProfile = profile;
+    });
+  }
 
   @override
   void dispose() {
@@ -92,17 +109,24 @@ class _CollectionScreenState extends State<CollectionScreen> {
           const SizedBox(width: 40),
           const Spacer(),
           GestureDetector(
-            onTap: () {
-              Navigator.push(
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ProfilePage()),
               );
+              _loadCurrentUserProfile();
             },
-            child: const CircleAvatar(
-              backgroundColor: Colors.black,
-              radius: 18,
-              child: Icon(Icons.person, color: Colors.white, size: 20),
-            ),
+            child: _currentUserProfile?.imagePath != null
+                ? CircleAvatar(
+                    radius: 18,
+                    backgroundImage: NetworkImage(_currentUserProfile!.imagePath!),
+                    backgroundColor: Colors.grey[300],
+                  )
+                : const CircleAvatar(
+                    backgroundColor: Colors.black,
+                    radius: 18,
+                    child: Icon(Icons.person, color: Colors.white, size: 20),
+                  ),
           ),
           const SizedBox(width: 10),
           GestureDetector(
@@ -300,24 +324,41 @@ class _CollectionScreenState extends State<CollectionScreen> {
             Positioned(
               top: 10,
               left: 10,
-              child: FutureBuilder<UserModel?>(
-                future: AuthService().getUserData(fossil.submittedBy),
+              child: FutureBuilder<UserProfile>(
+                future: _profileService.loadUserProfile(fossil.submittedBy),
                 builder: (context, snapshot) {
-                  String initial = '?';
-                  if (snapshot.hasData && snapshot.data != null && snapshot.data!.username.isNotEmpty) {
-                    initial = snapshot.data!.username[0];
-                  }
-                  return CircleAvatar(
-                    radius: 14,
-                    backgroundColor: Colors.white,
-                    child: CircleAvatar(
-                      radius: 12,
-                      backgroundColor: Colors.grey[400],
-                      child: Text(
-                        initial.toUpperCase(),
-                        style: const TextStyle(fontSize: 10, color: Colors.white),
+                  if (snapshot.hasData && snapshot.data!.imagePath != null) {
+                    return CircleAvatar(
+                      radius: 14,
+                      backgroundColor: Colors.white,
+                      child: CircleAvatar(
+                        radius: 12,
+                        backgroundImage: NetworkImage(snapshot.data!.imagePath!),
+                        backgroundColor: Colors.grey[400],
                       ),
-                    ),
+                    );
+                  }
+                  
+                  return FutureBuilder<UserModel?>(
+                    future: AuthService().getUserData(fossil.submittedBy),
+                    builder: (context, userSnapshot) {
+                      String initial = '?';
+                      if (userSnapshot.hasData && userSnapshot.data != null && userSnapshot.data!.username.isNotEmpty) {
+                        initial = userSnapshot.data!.username[0];
+                      }
+                      return CircleAvatar(
+                        radius: 14,
+                        backgroundColor: Colors.white,
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: Colors.grey[400],
+                          child: Text(
+                            initial.toUpperCase(),
+                            style: const TextStyle(fontSize: 10, color: Colors.white),
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               ),

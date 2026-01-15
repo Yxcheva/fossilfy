@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:camera/camera.dart';
 import 'scan_data.dart';
 import 'photo_gallery_screen.dart';
 
@@ -13,30 +14,126 @@ class CameraScreen extends StatefulWidget {
 
 class _CameraScreenState extends State<CameraScreen> {
   final ImagePicker _picker = ImagePicker();
+  CameraController? _cameraController;
+  List<CameraDescription>? _cameras;
   bool _isFlashOn = false;
+  bool _isCameraInitialized = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      _cameras = await availableCameras();
+      if (_cameras != null && _cameras!.isNotEmpty) {
+        _cameraController = CameraController(
+          _cameras![0],
+          ResolutionPreset.high,
+          enableAudio: false,
+        );
+        
+        await _cameraController!.initialize();
+        
+        if (mounted) {
+          setState(() {
+            _isCameraInitialized = true;
+          });
+        }
+      } else {
+        setState(() {
+          _errorMessage = 'No cameras available';
+        });
+      }
+    } catch (e) {
+      print('Error initializing camera: $e');
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Camera error: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _cameraController?.dispose();
+    super.dispose();
+  }
 
   Future<void> _takePicture() async {
-    final XFile? photo = await _picker.pickImage(
-      source: ImageSource.camera,
-      preferredCameraDevice: CameraDevice.rear,
-    );
+    if (_cameraController != null && _cameraController!.value.isInitialized) {
+      try {
+        final XFile photo = await _cameraController!.takePicture();
+        setState(() {
+          takenPhotos.add(photo);
+        });
+      } catch (e) {
+        print('Error taking picture: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } else {
+      // Fallback to image picker
+      _pickFromCamera();
+    }
+  }
 
-    if (photo != null) {
-      setState(() {
-        takenPhotos.add(photo);
-      });
+  Future<void> _pickFromCamera() async {
+    try {
+      final XFile? photo = await _picker.pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.rear,
+      );
+
+      if (photo != null) {
+        setState(() {
+          takenPhotos.add(photo);
+        });
+      }
+    } catch (e) {
+      print('Error picking from camera: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Camera error: $e')),
+      );
     }
   }
 
   Future<void> _pickFromGallery() async {
-    final XFile? photo = await _picker.pickImage(
-      source: ImageSource.gallery,
-    );
+    try {
+      final XFile? photo = await _picker.pickImage(
+        source: ImageSource.gallery,
+      );
 
-    if (photo != null) {
-      setState(() {
-        takenPhotos.add(photo);
-      });
+      if (photo != null) {
+        setState(() {
+          takenPhotos.add(photo);
+        });
+      }
+    } catch (e) {
+      print('Error picking from gallery: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gallery error: $e')),
+      );
+    }
+  }
+
+  Future<void> _toggleFlash() async {
+    if (_cameraController != null && _cameraController!.value.isInitialized) {
+      try {
+        await _cameraController!.setFlashMode(
+          _isFlashOn ? FlashMode.off : FlashMode.torch,
+        );
+        setState(() {
+          _isFlashOn = !_isFlashOn;
+        });
+      } catch (e) {
+        print('Error toggling flash: $e');
+      }
     }
   }
 
@@ -73,7 +170,49 @@ class _CameraScreenState extends State<CameraScreen> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          const Center(child: Text("Camera Preview", style: TextStyle(color: Colors.white54))),
+          // Camera preview or error message
+          if (_errorMessage != null)
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.white, size: 64),
+                  const SizedBox(height: 20),
+                  Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: Colors.white),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _pickFromCamera,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF6CC26D),
+                    ),
+                    child: const Text('Use Image Picker Instead'),
+                  ),
+                ],
+              ),
+            )
+          else if (_isCameraInitialized && _cameraController != null)
+            SizedBox.expand(
+              child: CameraPreview(_cameraController!),
+            )
+          else
+            const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(color: Colors.white),
+                  SizedBox(height: 20),
+                  Text(
+                    "Initializing camera...",
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                ],
+              ),
+            ),
+
           SafeArea(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -83,11 +222,26 @@ class _CameraScreenState extends State<CameraScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      IconButton(icon: const Icon(Icons.info_outline, color: Colors.white), onPressed: _showScanTips),
-                      IconButton(
-                        icon: Icon(_isFlashOn ? Icons.flash_on : Icons.flash_off, color: Colors.white),
-                        onPressed: () => setState(() => _isFlashOn = !_isFlashOn),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back, color: Colors.white),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.info_outline, color: Colors.white),
+                            onPressed: _showScanTips,
+                          ),
+                        ],
                       ),
+                      if (_isCameraInitialized)
+                        IconButton(
+                          icon: Icon(
+                            _isFlashOn ? Icons.flash_on : Icons.flash_off,
+                            color: Colors.white,
+                          ),
+                          onPressed: _toggleFlash,
+                        ),
                     ],
                   ),
                 ),
@@ -128,9 +282,14 @@ class _CameraScreenState extends State<CameraScreen> {
                         icon: const Icon(Icons.arrow_forward, color: Colors.white, size: 30),
                         onPressed: () {
                           if (takenPhotos.isNotEmpty) {
-                            Navigator.push(context, MaterialPageRoute(builder: (context) => const PhotoGalleryScreen()));
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const PhotoGalleryScreen()),
+                            );
                           } else {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please take at least one photo.")));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text("Please take at least one photo.")),
+                            );
                           }
                         },
                       ),

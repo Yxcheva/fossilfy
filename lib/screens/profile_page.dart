@@ -38,24 +38,24 @@ class _ProfilePageState extends State<ProfilePage> {
     String? userId = FirebaseAuth.instance.currentUser?.uid;
     if (userId == null) return;
 
-    // Load user model
     _userModel = await _authService.getUserData(userId);
-
-    // Load profile
     final profile = await _profileService.loadProfile();
 
-    // Load user's approved fossils
     _firestoreService.getUserApprovedFossils(userId).listen((fossils) {
-      setState(() {
-        myCollection = fossils;
-        recentFinds = fossils.take(2).toList();
-      });
+      if (mounted) {
+        setState(() {
+          myCollection = fossils;
+          recentFinds = fossils.take(2).toList();
+        });
+      }
     });
 
-    setState(() {
-      _userProfile = profile;
-      _isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _userProfile = profile;
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -194,7 +194,8 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             _buildProfileInfo(),
             const SizedBox(height: 30),
-            _buildRecentFindsSection(),
+            if (recentFinds.isNotEmpty) _buildRecentFindsSection(),
+            const SizedBox(height: 20),
             _buildMenuSection(),
           ],
         ),
@@ -218,7 +219,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 8),
         Text(
-          _userProfile?.title ?? 'Amateur Fossil Hunter',
+          _userProfile?.title ?? 'Beginner Fossil Hunter',
           style: TextStyle(
             fontSize: 20,
             color: Colors.grey[700],
@@ -250,7 +251,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildExperienceStars() {
     int starCount = 0;
-    String experienceLevel = _userProfile?.experienceLevel ?? 'Amateur';
+    String experienceLevel = _userProfile?.experienceLevel ?? 'Beginner';
     
     switch (experienceLevel) {
       case 'Beginner':
@@ -269,7 +270,7 @@ class _ProfilePageState extends State<ProfilePage> {
         starCount = 5;
         break;
       default:
-        starCount = 2;
+        starCount = 1;
     }
 
     return Row(
@@ -286,10 +287,6 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildRecentFindsSection() {
-    if (recentFinds.isEmpty) {
-      return const SizedBox();
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -382,7 +379,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildMenuSection() {
     return Column(
       children: [
-        const SizedBox(height: 20),
         _buildMenuTile(
           'Try Fossil Quiz',
           Icons.quiz,
@@ -404,16 +400,12 @@ class _ProfilePageState extends State<ProfilePage> {
           hasDropdown: true,
         ),
         const SizedBox(height: 20),
+        // View Collection Button
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CollectionScreen(),
-                ),
-              );
+              Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6FC874),
@@ -423,7 +415,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             child: const Text(
-              'View Collections Page',
+              'Back to Collection',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,

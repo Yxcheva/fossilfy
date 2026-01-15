@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/fossil_model.dart';
 import '../services/auth_service.dart';
+import '../services/user_profile_service.dart';
 import '../models/user_model.dart';
+import '../models/user_profile.dart';
 
 class FossilDetailScreen extends StatefulWidget {
   final FossilModel fossil;
@@ -14,6 +16,7 @@ class FossilDetailScreen extends StatefulWidget {
 
 class _FossilDetailScreenState extends State<FossilDetailScreen> {
   final PageController _pageController = PageController();
+  final UserProfileService _profileService = UserProfileService();
   int _currentPage = 0;
 
   @override
@@ -34,7 +37,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Image carousel
               SizedBox(
                 height: 300,
                 child: PageView.builder(
@@ -62,7 +64,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               ),
               const SizedBox(height: 15),
 
-              // Page indicators
               if (widget.fossil.imageUrls.length > 1)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -118,7 +119,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Match percentage
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
@@ -135,39 +135,75 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Submitted by
-              FutureBuilder<UserModel?>(
-                future: AuthService().getUserData(widget.fossil.submittedBy),
-                builder: (context, snapshot) {
-                  if (snapshot.hasData && snapshot.data != null) {
-                    return Row(
-                      children: [
-                        CircleAvatar(
+              FutureBuilder<UserProfile>(
+                future: _profileService.loadUserProfile(widget.fossil.submittedBy),
+                builder: (context, profileSnapshot) {
+                  return FutureBuilder<UserModel?>(
+                    future: AuthService().getUserData(widget.fossil.submittedBy),
+                    builder: (context, userSnapshot) {
+                      String displayName = 'Unknown User';
+                      Widget avatar;
+
+                      if (profileSnapshot.hasData) {
+                        displayName = profileSnapshot.data!.name;
+                        if (profileSnapshot.data!.imagePath != null) {
+                          avatar = CircleAvatar(
+                            radius: 15,
+                            backgroundImage: NetworkImage(profileSnapshot.data!.imagePath!),
+                            backgroundColor: Colors.grey[400],
+                          );
+                        } else {
+                          avatar = CircleAvatar(
+                            radius: 15,
+                            backgroundColor: Colors.grey[400],
+                            child: Text(
+                              displayName[0].toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          );
+                        }
+                      } else if (userSnapshot.hasData && userSnapshot.data != null) {
+                        displayName = userSnapshot.data!.username;
+                        avatar = CircleAvatar(
                           radius: 15,
                           backgroundColor: Colors.grey[400],
                           child: Text(
-                            snapshot.data!.username[0].toUpperCase(),
+                            displayName[0].toUpperCase(),
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Submitted by ${snapshot.data!.username}',
-                          style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                        ),
-                      ],
-                    );
-                  }
-                  return const SizedBox();
+                        );
+                      } else {
+                        avatar = CircleAvatar(
+                          radius: 15,
+                          backgroundColor: Colors.grey[400],
+                          child: const Icon(Icons.person, size: 12, color: Colors.white),
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          avatar,
+                          const SizedBox(width: 10),
+                          Text(
+                            'Submitted by $displayName',
+                            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                          ),
+                        ],
+                      );
+                    },
+                  );
                 },
               ),
               const SizedBox(height: 25),
 
-              // User identification tags
               if (widget.fossil.tags.isNotEmpty) ...[
                 const Text(
                   'User Identification',
@@ -197,7 +233,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                 const SizedBox(height: 25),
               ],
 
-              // AI Description
               const Text(
                 'AI Analysis',
                 style: TextStyle(
@@ -216,11 +251,10 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               ),
               const SizedBox(height: 25),
 
-              // Expert comments if available
               if (widget.fossil.expertComments != null && 
                   widget.fossil.expertComments!.isNotEmpty) ...[
                 const Text(
-                  'Expert Comments',
+                  'Expert Review',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -228,21 +262,57 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(15),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.blue[50],
+                    color: const Color(0xFFF3F3F3),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue[200]!),
                   ),
-                  child: Text(
-                    widget.fossil.expertComments!,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.5,
-                      color: Colors.grey[800],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF6FC874),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              'Verified',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.verified, color: Color(0xFF6FC874), size: 16),
+                          const SizedBox(width: 4),
+                          const Text(
+                            'Expert',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.fossil.expertComments!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.5,
+                          color: Colors.grey[800],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 20),
               ],
             ],
           ),
