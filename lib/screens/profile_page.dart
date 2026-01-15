@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/fossil_model.dart';
 import '../models/user_model.dart';
@@ -7,11 +6,13 @@ import '../models/user_profile.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
 import '../services/user_profile_service.dart';
-import 'collection_screen.dart';
+import 'fossil_detail_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final String? viewingUserId;
+  
+  const ProfilePage({super.key, this.viewingUserId});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -23,10 +24,11 @@ class _ProfilePageState extends State<ProfilePage> {
   final AuthService _authService = AuthService();
   
   List<FossilModel> myCollection = [];
-  List<FossilModel> recentFinds = [];
   UserProfile? _userProfile;
   UserModel? _userModel;
   bool _isLoading = true;
+  bool _isOwnProfile = true;
+  late String _targetUserId;
 
   @override
   void initState() {
@@ -35,17 +37,20 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadData() async {
-    String? userId = FirebaseAuth.instance.currentUser?.uid;
-    if (userId == null) return;
+    String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    _targetUserId = widget.viewingUserId ?? currentUserId ?? '';
+    
+    _isOwnProfile = (_targetUserId == currentUserId);
 
-    _userModel = await _authService.getUserData(userId);
-    final profile = await _profileService.loadProfile();
+    if (_targetUserId.isEmpty) return;
 
-    _firestoreService.getUserApprovedFossils(userId).listen((fossils) {
+    _userModel = await _authService.getUserData(_targetUserId);
+    final profile = await _profileService.loadUserProfile(_targetUserId);
+
+    _firestoreService.getUserApprovedFossils(_targetUserId).listen((fossils) {
       if (mounted) {
         setState(() {
           myCollection = fossils;
-          recentFinds = fossils.take(2).toList();
         });
       }
     });
@@ -58,26 +63,64 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _handleLogout() async {
+    bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Logout', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await _authService.signOut();
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+    }
+  }
+
+  void _navigateToCollection() {
+    if (_isOwnProfile) {
+      Navigator.pop(context);
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => UserCollectionScreen(userId: _targetUserId),
+        ),
+      );
+    }
+  }
+
+  void _viewAllFinds() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => UserCollectionScreen(userId: _targetUserId),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       body: SingleChildScrollView(
-        child: Stack(
+        child: Column(
           children: [
-            Column(
-              children: [
-                _buildGreenHeader(),
-                _buildWhiteContent(),
-              ],
-            ),
-          
-            Positioned(
-              top: 130,
-              left: 0,
-              right: 0,
-              child: _buildProfileImage(),
-            ),
+            _buildGreenHeader(),
+            const SizedBox(height: 120),
+            _buildWhiteContent(),
           ],
         ),
       ),
@@ -85,97 +128,96 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildGreenHeader() {
-    return Container(
-      height: 210,
-      decoration: const BoxDecoration(
-        color: Color(0xFF6FC874),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10, left: 20, right: 20, bottom: 20),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: 210,
+          decoration: const BoxDecoration(
+            color: Color(0xFF6FC874),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10, left: 20, right: 20, bottom: 20),
+              child: Column(
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-                  ),
-                  
-                  GestureDetector(
-                    onTap: () async {
-                      final updated = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EditProfileScreen(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.white,
+                          size: 32,
                         ),
-                      );
-                      if (updated == true) {
-                        _loadData();
-                      }
-                    },
-                    child: const Icon(
-                      Icons.edit,
-                      color: Colors.white,
-                      size: 32,
-                    ),
+                      ),
+                      if (_isOwnProfile)
+                        GestureDetector(
+                          onTap: () async {
+                            final updated = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const EditProfileScreen(),
+                              ),
+                            );
+                            if (updated == true) {
+                              _loadData();
+                            }
+                          },
+                          child: const Icon(
+                            Icons.edit,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildProfileImage() {
-    if (_isLoading) {
-      return Center(
-        child: Container(
-          width: 200,
-          height: 200,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 6),
-            color: const Color.fromARGB(255, 48, 48, 48),
+        Positioned(
+          top: 110,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 6),
+                color: _userProfile?.imagePath != null 
+                    ? Colors.white 
+                    : const Color.fromARGB(255, 48, 48, 48),
+              ),
+              child: ClipOval(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                    : _userProfile?.imagePath != null
+                        ? Image.network(
+                            _userProfile!.imagePath!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) {
+                              return const Icon(
+                                Icons.person,
+                                size: 80,
+                                color: Colors.white,
+                              );
+                            },
+                          )
+                        : const Icon(
+                            Icons.person,
+                            size: 80,
+                            color: Colors.white,
+                          ),
+              ),
+            ),
           ),
-          child: const CircularProgressIndicator(
-            color: Colors.white,
-          ),
         ),
-      );
-    }
-
-    return Center(
-      child: Container(
-        width: 200,
-        height: 200,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 6),
-          color: _userProfile?.imagePath != null 
-              ? Colors.white 
-              : const Color.fromARGB(255, 48, 48, 48),
-        ),
-        child: ClipOval(
-          child: _userProfile?.imagePath != null
-              ? Image.file(
-                  File(_userProfile!.imagePath!),
-                  fit: BoxFit.cover,
-                )
-              : const Icon(
-                  Icons.person,
-                  size: 80,
-                  color: Color.fromARGB(255, 255, 255, 255),
-                ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -189,12 +231,12 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(top: 120, left: 20, right: 20, bottom: 20),
+        padding: const EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 20),
         child: Column(
           children: [
             _buildProfileInfo(),
             const SizedBox(height: 30),
-            if (recentFinds.isNotEmpty) _buildRecentFindsSection(),
+            if (myCollection.isNotEmpty) _buildRecentFindsSection(),
             const SizedBox(height: 20),
             _buildMenuSection(),
           ],
@@ -290,26 +332,60 @@ class _ProfilePageState extends State<ProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-          child: Text(
-            'Recent Finds',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Recent Finds',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              GestureDetector(
+                onTap: _viewAllFinds,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6FC874),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(
           height: 180,
-          child: Row(
-            children: recentFinds.map((fossil) => Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 5),
-                child: _buildFossilCard(fossil),
-              ),
-            )).toList(),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: myCollection.length,
+            itemBuilder: (context, index) {
+              final fossil = myCollection[index];
+              return Container(
+                width: 140,
+                margin: const EdgeInsets.only(right: 10),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => FossilDetailScreen(fossil: fossil),
+                      ),
+                    );
+                  },
+                  child: _buildFossilCard(fossil),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -319,59 +395,58 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildFossilCard(FossilModel fossil) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(
-        aspectRatio: 0.85,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(
-              fossil.imageUrls.first,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => Container(
-                color: Colors.grey[300],
-                child: const Icon(Icons.image, size: 50, color: Colors.white54),
-              ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.network(
+            fossil.imageUrls.first,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) => Container(
+              color: Colors.grey[300],
+              child: const Icon(Icons.image, size: 50, color: Colors.white54),
             ),
+          ),
 
-            Positioned(
-              bottom: 0, left: 0, right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Colors.black.withOpacity(0.8), Colors.transparent],
-                  ),
+          Positioned(
+            bottom: 0, left: 0, right: 0,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Colors.black.withOpacity(0.8), Colors.transparent],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    fossil.correctedName ?? fossil.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white, 
+                      fontWeight: FontWeight.bold, 
+                      fontSize: 14
+                    ),
+                  ),
+                  if (fossil.scientificName != null)
                     Text(
-                      fossil.correctedName ?? fossil.name,
+                      fossil.scientificName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white, 
-                        fontWeight: FontWeight.bold, 
-                        fontSize: 16
+                        color: Colors.white70, 
+                        fontSize: 10
                       ),
                     ),
-                    if (fossil.scientificName != null)
-                      Text(
-                        fossil.scientificName!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70, 
-                          fontSize: 11
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -399,14 +474,20 @@ class _ProfilePageState extends State<ProfilePage> {
           },
           hasDropdown: true,
         ),
+        if (_isOwnProfile) ...[
+          const SizedBox(height: 10),
+          _buildMenuTile(
+            'Logout',
+            Icons.logout,
+            _handleLogout,
+            isDestructive: true,
+          ),
+        ],
         const SizedBox(height: 20),
-        // View Collection Button
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: _navigateToCollection,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6FC874),
               padding: const EdgeInsets.symmetric(vertical: 15),
@@ -414,9 +495,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 borderRadius: BorderRadius.circular(15),
               ),
             ),
-            child: const Text(
-              'Back to Collection',
-              style: TextStyle(
+            child: Text(
+              _isOwnProfile ? 'Back to Collection' : 'View Collection',
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -428,7 +509,12 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildMenuTile(String title, IconData icon, VoidCallback onTap, {bool hasDropdown = false}) {
+  Widget _buildMenuTile(
+    String title, 
+    IconData icon, 
+    VoidCallback onTap, 
+    {bool hasDropdown = false, bool isDestructive = false}
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -443,22 +529,129 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
       child: ListTile(
-        leading: Icon(icon, color: Colors.black54),
+        leading: Icon(
+          icon, 
+          color: isDestructive ? Colors.red : Colors.black54
+        ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
-            color: Colors.black,
+            color: isDestructive ? Colors.red : Colors.black,
           ),
         ),
         trailing: Icon(
           hasDropdown ? Icons.keyboard_arrow_down : Icons.arrow_forward_ios,
-          color: Colors.black54,
+          color: isDestructive ? Colors.red : Colors.black54,
           size: hasDropdown ? 28 : 16,
         ),
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+      ),
+    );
+  }
+}
+
+class UserCollectionScreen extends StatelessWidget {
+  final String userId;
+  
+  const UserCollectionScreen({super.key, required this.userId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7F7),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text('Collection', style: TextStyle(color: Colors.black)),
+      ),
+      body: StreamBuilder<List<FossilModel>>(
+        stream: FirestoreService().getUserApprovedFossils(userId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No fossils found'));
+          }
+
+          final fossils = snapshot.data!;
+          
+          return ListView.separated(
+            padding: const EdgeInsets.all(20),
+            itemCount: fossils.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 16),
+            itemBuilder: (context, index) {
+              final fossil = fossils[index];
+              return GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => FossilDetailScreen(fossil: fossil),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Image.network(
+                            fossil.imageUrls.first,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) => Container(
+                              color: Colors.grey[300],
+                              child: const Icon(Icons.image, size: 50),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              fossil.correctedName ?? fossil.name,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (fossil.scientificName != null)
+                              Text(
+                                fossil.scientificName!,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey[700],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

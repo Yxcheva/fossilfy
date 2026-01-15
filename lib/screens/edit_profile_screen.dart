@@ -60,16 +60,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      resizeToAvoidBottomInset: true,
-      body: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Column(
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 20),
-            _buildEditForm(),
-            const SizedBox(height: 20),
-          ],
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 20),
+              _buildEditForm(),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -473,6 +473,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (_profileImage != null) {
           final userId = _profileService.currentUserId;
           if (userId != null) {
+            if (_currentImageUrl != null) {
+              await _storageService.deleteProfilePicture(_currentImageUrl!);
+            }
+            
             imagePath = await _storageService.uploadProfilePicture(
               userId: userId,
               imageFile: _profileImage!,

@@ -47,7 +47,6 @@ class UserProfileService {
         return UserProfile.fromJson(doc.data()!);
       }
     } catch (e) {
-      // If error, return default
     }
     
     return UserProfile.defaultProfile;

@@ -151,18 +151,20 @@ class _EditFossilScreenState extends State<EditFossilScreen> {
                       hint: 'Input comments here',
                       maxLines: 6,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 80),
                   ],
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: _isSaving
-                  ? const CircularProgressIndicator()
-                  : PrimaryButton(label: 'Confirm & Approve', onTap: _confirm),
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: _isSaving
+              ? const Center(child: CircularProgressIndicator())
+              : PrimaryButton(label: 'Confirm & Approve', onTap: _confirm),
         ),
       ),
     );

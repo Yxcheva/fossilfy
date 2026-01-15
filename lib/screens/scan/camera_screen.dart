@@ -12,7 +12,7 @@ class CameraScreen extends StatefulWidget {
   State<CameraScreen> createState() => _CameraScreenState();
 }
 
-class _CameraScreenState extends State<CameraScreen> {
+class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver {
   final ImagePicker _picker = ImagePicker();
   CameraController? _cameraController;
   List<CameraDescription>? _cameras;
@@ -23,7 +23,30 @@ class _CameraScreenState extends State<CameraScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initializeCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cameraController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final CameraController? cameraController = _cameraController;
+
+    if (cameraController == null || !cameraController.value.isInitialized) {
+      return;
+    }
+
+    if (state == AppLifecycleState.inactive) {
+      cameraController.dispose();
+    } else if (state == AppLifecycleState.resumed) {
+      _initializeCamera();
+    }
   }
 
   Future<void> _initializeCamera() async {
@@ -34,6 +57,7 @@ class _CameraScreenState extends State<CameraScreen> {
           _cameras![0],
           ResolutionPreset.high,
           enableAudio: false,
+          imageFormatGroup: ImageFormatGroup.jpeg,
         );
         
         await _cameraController!.initialize();
@@ -41,6 +65,7 @@ class _CameraScreenState extends State<CameraScreen> {
         if (mounted) {
           setState(() {
             _isCameraInitialized = true;
+            _errorMessage = null;
           });
         }
       } else {
@@ -49,19 +74,13 @@ class _CameraScreenState extends State<CameraScreen> {
         });
       }
     } catch (e) {
-      print('Error initializing camera: $e');
       if (mounted) {
         setState(() {
           _errorMessage = 'Camera error: $e';
+          _isCameraInitialized = false;
         });
       }
     }
-  }
-
-  @override
-  void dispose() {
-    _cameraController?.dispose();
-    super.dispose();
   }
 
   Future<void> _takePicture() async {
@@ -72,13 +91,9 @@ class _CameraScreenState extends State<CameraScreen> {
           takenPhotos.add(photo);
         });
       } catch (e) {
-        print('Error taking picture: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        _pickFromCamera();
       }
     } else {
-      // Fallback to image picker
       _pickFromCamera();
     }
   }
@@ -96,10 +111,11 @@ class _CameraScreenState extends State<CameraScreen> {
         });
       }
     } catch (e) {
-      print('Error picking from camera: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Camera error: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Camera error: $e')),
+        );
+      }
     }
   }
 
@@ -115,10 +131,11 @@ class _CameraScreenState extends State<CameraScreen> {
         });
       }
     } catch (e) {
-      print('Error picking from gallery: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gallery error: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gallery error: $e')),
+        );
+      }
     }
   }
 
@@ -132,7 +149,11 @@ class _CameraScreenState extends State<CameraScreen> {
           _isFlashOn = !_isFlashOn;
         });
       } catch (e) {
-        print('Error toggling flash: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Flash not available on this device')),
+          );
+        }
       }
     }
   }
@@ -170,7 +191,6 @@ class _CameraScreenState extends State<CameraScreen> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Camera preview or error message
           if (_errorMessage != null)
             Center(
               child: Column(

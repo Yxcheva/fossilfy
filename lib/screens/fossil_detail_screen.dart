@@ -18,6 +18,7 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
   final PageController _pageController = PageController();
   final UserProfileService _profileService = UserProfileService();
   int _currentPage = 0;
+  bool _isImageExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -37,29 +38,33 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 300,
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    setState(() => _currentPage = index);
-                  },
-                  itemCount: widget.fossil.imageUrls.length,
-                  itemBuilder: (context, index) {
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.network(
-                        widget.fossil.imageUrls[index],
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) {
-                          return Container(
-                            color: Colors.grey[300],
-                            child: const Icon(Icons.broken_image, size: 50),
-                          );
-                        },
-                      ),
-                    );
-                  },
+              GestureDetector(
+                onTap: () => setState(() => _isImageExpanded = !_isImageExpanded),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  height: _isImageExpanded ? 500 : 300,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      setState(() => _currentPage = index);
+                    },
+                    itemCount: widget.fossil.imageUrls.length,
+                    itemBuilder: (context, index) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.network(
+                          widget.fossil.imageUrls[index],
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) {
+                            return Container(
+                              color: Colors.grey[300],
+                              child: const Icon(Icons.broken_image, size: 50),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(height: 15),
@@ -84,7 +89,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                 ),
               const SizedBox(height: 25),
 
-              // Fossil name
               Text(
                 widget.fossil.correctedName ?? widget.fossil.name,
                 style: const TextStyle(
@@ -94,7 +98,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Scientific name
               if (widget.fossil.scientificName != null)
                 Text(
                   widget.fossil.scientificName!,
@@ -106,7 +109,6 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                 ),
               const SizedBox(height: 15),
 
-              // Location
               Row(
                 children: [
                   Icon(Icons.location_on, size: 20, color: Colors.grey[600]),
@@ -252,65 +254,190 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               const SizedBox(height: 25),
 
               if (widget.fossil.expertComments != null && 
-                  widget.fossil.expertComments!.isNotEmpty) ...[
-                const Text(
-                  'Expert Review',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F3F3),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF6FC874),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text(
-                              'Verified',
-                              style: TextStyle(
+                  widget.fossil.expertComments!.isNotEmpty &&
+                  widget.fossil.expertId != null) ...[
+                FutureBuilder<UserProfile>(
+                  future: _profileService.loadUserProfile(widget.fossil.expertId!),
+                  builder: (context, expertProfileSnapshot) {
+                    return FutureBuilder<UserModel?>(
+                      future: AuthService().getUserData(widget.fossil.expertId!),
+                      builder: (context, expertUserSnapshot) {
+                        String expertName = 'Expert';
+                        Widget expertAvatar;
+
+                        if (expertProfileSnapshot.hasData) {
+                          expertName = expertProfileSnapshot.data!.name;
+                          if (expertProfileSnapshot.data!.imagePath != null) {
+                            expertAvatar = CircleAvatar(
+                              radius: 20,
+                              backgroundImage: NetworkImage(expertProfileSnapshot.data!.imagePath!),
+                              backgroundColor: const Color(0xFF6FC874),
+                            );
+                          } else {
+                            expertAvatar = CircleAvatar(
+                              radius: 20,
+                              backgroundColor: const Color(0xFF6FC874),
+                              child: Text(
+                                expertName[0].toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            );
+                          }
+                        } else if (expertUserSnapshot.hasData && expertUserSnapshot.data != null) {
+                          expertName = expertUserSnapshot.data!.username;
+                          expertAvatar = CircleAvatar(
+                            radius: 20,
+                            backgroundColor: const Color(0xFF6FC874),
+                            child: Text(
+                              expertName[0].toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 16,
                                 color: Colors.white,
-                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.verified, color: Color(0xFF6FC874), size: 16),
-                          const SizedBox(width: 4),
-                          const Text(
-                            'Expert',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                          );
+                        } else {
+                          expertAvatar = const CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Color(0xFF6FC874),
+                            child: Icon(Icons.person, size: 20, color: Colors.white),
+                          );
+                        }
+
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFF6FC874),
+                              width: 2,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF6FC874).withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        widget.fossil.expertComments!,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: Colors.grey[800],
-                        ),
-                      ),
-                    ],
-                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  expertAvatar,
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              expertName,
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.black,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            const Icon(
+                                              Icons.verified,
+                                              color: Color(0xFF6FC874),
+                                              size: 18,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE6F5E8),
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          child: const Text(
+                                            'Expert Review',
+                                            style: TextStyle(
+                                              color: Color(0xFF6FC874),
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              if (widget.fossil.correctedName != null && 
+                                  widget.fossil.correctedName != widget.fossil.name) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF7F7F7),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit, size: 16, color: Colors.grey[600]),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Corrected: ',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey[700],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          widget.fossil.correctedName!,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF6FC874),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              Text(
+                                widget.fossil.expertComments!,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  height: 1.6,
+                                  color: Colors.grey[800],
+                                ),
+                              ),
+                              if (widget.fossil.reviewedAt != null) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Reviewed ${_formatDate(widget.fossil.reviewedAt!)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[500],
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
               ],
@@ -319,5 +446,15 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
         ),
       ),
     );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+
+    if (diff.inDays == 0) return 'today';
+    if (diff.inDays == 1) return 'yesterday';
+    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    return '${date.day}/${date.month}/${date.year}';
   }
 }

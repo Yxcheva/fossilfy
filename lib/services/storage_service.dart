@@ -27,7 +27,7 @@ class StorageService {
 
       return downloadUrls;
     } catch (e) {
-      throw 'Failed to upload images';
+      throw 'Failed to upload images: $e';
     }
   }
 
@@ -36,20 +36,24 @@ class StorageService {
     required File imageFile,
   }) async {
     try {
-      String path = 'profile_pictures/$userId/profile.jpg';
+      String path = 'profile_pictures/$userId/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      
       UploadTask uploadTask = _storage.ref(path).putFile(imageFile);
       TaskSnapshot snapshot = await uploadTask;
       String downloadUrl = await snapshot.ref.getDownloadURL();
+      
       return downloadUrl;
     } catch (e) {
-      throw 'Failed to upload profile picture';
+      throw 'Failed to upload profile picture: $e';
     }
   }
 
-  Future<void> deleteProfilePicture(String userId) async {
+  Future<void> deleteProfilePicture(String imageUrl) async {
     try {
-      String path = 'profile_pictures/$userId/profile.jpg';
-      await _storage.ref(path).delete();
+      if (imageUrl.contains('firebase')) {
+        Reference ref = _storage.refFromURL(imageUrl);
+        await ref.delete();
+      }
     } catch (e) {
     }
   }
@@ -60,11 +64,11 @@ class StorageService {
   }) async {
     try {
       String path = 'fossils/$userId/$fossilId';
-      await _storage.ref(path).listAll().then((result) async {
-        for (var ref in result.items) {
-          await ref.delete();
-        }
-      });
+      ListResult result = await _storage.ref(path).listAll();
+      
+      for (var ref in result.items) {
+        await ref.delete();
+      }
     } catch (e) {
     }
   }
