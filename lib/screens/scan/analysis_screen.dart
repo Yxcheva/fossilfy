@@ -18,7 +18,6 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   @override
   void initState() {
     super.initState();
-    // Mock AI analysis - just wait 5 seconds
     Timer(const Duration(seconds: 5), () {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -56,12 +55,23 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                       children: [
                         const Text("Likely Match", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 20),
-                        Container(
-                          height: 200,
-                          width: double.infinity,
-                          color: Colors.grey[300],
-                          alignment: Alignment.center,
-                          child: const Text("Result Image"),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Carcharodon_carcharias_teeth.jpg/800px-Carcharodon_carcharias_teeth.jpg',
+                            height: 200,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                height: 200,
+                                width: double.infinity,
+                                color: Colors.grey[300],
+                                alignment: Alignment.center,
+                                child: const Text("Shark Tooth Reference Image"),
+                              );
+                            },
+                          ),
                         ),
                         const SizedBox(height: 20),
                         const Text("Shark Tooth", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),

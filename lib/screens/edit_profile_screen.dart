@@ -492,6 +492,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         );
         
         await _profileService.saveProfile(profile);
+        _profileService.clearCache();
         
         if (!mounted) return;
 

@@ -117,7 +117,7 @@ class _MainPageViewState extends State<MainPageView> {
           if (_currentPage == 1 && currentUserId != null)
             Positioned(
               top: 50,
-              right: 70,
+              right: 20,
               child: _buildBadge(currentUserId),
             ),
 
@@ -219,37 +219,7 @@ class _MainPageViewState extends State<MainPageView> {
         },
       );
     } else {
-      return StreamBuilder(
-        stream: FirestoreService().getUserPendingFossils(userId),
-        builder: (context, snapshot) {
-          int count = snapshot.data?.length ?? 0;
-          return GestureDetector(
-            onTap: () => setState(() => _showPanel = !_showPanel),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6CC26D),
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Text(
-                "$count",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          );
-        },
-      );
+      return const SizedBox.shrink();
     }
   }
 

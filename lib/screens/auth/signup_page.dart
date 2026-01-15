@@ -3,6 +3,11 @@ import '../../services/auth_service.dart';
 import '../../services/user_profile_service.dart';
 import '../../models/user_model.dart';
 import '../../models/user_profile.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/custom_button.dart';
+import 'widgets/auth_text_field.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -36,7 +41,6 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() => _isLoading = true);
 
     try {
-      // Create user account
       UserModel? user = await AuthService().signUp(
         email: _emailController.text.trim(),
         username: _nameController.text.trim(),
@@ -45,7 +49,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (user == null) throw 'Sign up failed';
 
-      // Create default profile with user's name and Beginner level
       final profile = UserProfile(
         name: _nameController.text.trim(),
         title: 'Beginner Fossil Hunter',
@@ -83,7 +86,7 @@ class _SignUpPageState extends State<SignUpPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Sign Up',
+          AppStrings.signUp,
           style: TextStyle(color: Colors.black87),
         ),
       ),
@@ -103,12 +106,12 @@ class _SignUpPageState extends State<SignUpPage> {
                 children: [
                   const SizedBox(height: 8),
                   const Text(
-                    'Fossilfy',
+                    AppStrings.appName,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 42,
                       fontWeight: FontWeight.w300,
-                      color: Color(0xFF6FC874),
+                      color: AppColors.primary,
                     ),
                   ),
                   const SizedBox(height: 36),
@@ -122,137 +125,56 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   const SizedBox(height: 28),
-
-                  // Name (changed from Username)
-                  const Text('Full Name', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 8),
-                  TextFormField(
+                  AuthTextField(
                     controller: _nameController,
-                    decoration: InputDecoration(
-                      hintText: 'John Smith',
-                      hintStyle: TextStyle(color: Colors.grey[400]),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    ),
-                    validator: (v) => (v == null || v.isEmpty) ? 'Please enter your name' : null,
+                    label: AppStrings.fullName,
+                    hint: 'John Smith',
+                    validator: Validators.validateName,
                   ),
                   const SizedBox(height: 20),
-
-                  // Email
-                  const Text('Email', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 8),
-                  TextFormField(
+                  AuthTextField(
                     controller: _emailController,
+                    label: AppStrings.email,
+                    hint: 'your.email@example.com',
                     keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      hintText: 'your.email@example.com',
-                      hintStyle: TextStyle(color: Colors.grey[400]),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Please enter email';
-                      if (!v.contains('@')) return 'Please enter a valid email';
-                      return null;
-                    },
+                    validator: Validators.validateEmail,
                   ),
                   const SizedBox(height: 20),
-
-                  // Password
-                  const Text('Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 8),
-                  TextFormField(
+                  AuthTextField(
                     controller: _passwordController,
+                    label: AppStrings.password,
+                    hint: '••••••••••',
                     obscureText: !_isPasswordVisible,
-                    decoration: InputDecoration(
-                      hintText: '••••••••••',
-                      hintStyle: TextStyle(color: Colors.grey[400]),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
+                    validator: Validators.validatePassword,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                        color: Colors.grey[600],
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
-                          color: Colors.grey[600],
-                        ),
-                        onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
-                      ),
+                      onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
                     ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Please enter a password';
-                      if (v.length < 6) return 'Password must be at least 6 characters';
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 20),
-
-                  // Confirm Password
-                  const Text('Confirm Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 8),
-                  TextFormField(
+                  AuthTextField(
                     controller: _confirmController,
+                    label: AppStrings.confirmPassword,
+                    hint: '••••••••••',
                     obscureText: !_isConfirmPasswordVisible,
-                    decoration: InputDecoration(
-                      hintText: '••••••••••',
-                      hintStyle: TextStyle(color: Colors.grey[400]),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
+                    validator: (v) => Validators.validateConfirmPassword(v, _passwordController.text),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                        color: Colors.grey[600],
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
-                          color: Colors.grey[600],
-                        ),
-                        onPressed: () => setState(() => _isConfirmPasswordVisible = !_isConfirmPasswordVisible),
-                      ),
+                      onPressed: () => setState(() => _isConfirmPasswordVisible = !_isConfirmPasswordVisible),
                     ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Please confirm your password';
-                      if (v != _passwordController.text) return 'Passwords do not match';
-                      return null;
-                    },
                   ),
-
                   const SizedBox(height: 28),
-
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _handleSignUp,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6FC874),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
-                          )
-                        : const Text('Sign Up', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  CustomButton(
+                    text: AppStrings.signUp,
+                    onPressed: _handleSignUp,
+                    isLoading: _isLoading,
                   ),
-
                   const SizedBox(height: 12),
                 ],
               ),

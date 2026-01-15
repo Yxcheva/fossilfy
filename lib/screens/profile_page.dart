@@ -6,6 +6,10 @@ import '../models/user_profile.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
 import '../services/user_profile_service.dart';
+import '../core/constants/app_colors.dart';
+import 'profile/widgets/profile_header.dart';
+import 'profile/widgets/profile_stats.dart';
+import 'profile/widgets/experience_stars.dart';
 import 'fossil_detail_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -39,12 +43,16 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    
     String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
     _targetUserId = widget.viewingUserId ?? currentUserId ?? '';
     
     _isOwnProfile = (_targetUserId == currentUserId);
 
     if (_targetUserId.isEmpty) return;
+
+    _profileService.clearUserCache(_targetUserId);
 
     _userModel = await _authService.getUserData(_targetUserId);
     _isExpert = _userModel?.role == 'expert';
@@ -150,106 +158,29 @@ class _ProfilePageState extends State<ProfilePage> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _buildGreenHeader(),
+            ProfileHeader(
+              userProfile: _userProfile,
+              isLoading: _isLoading,
+              onBackPressed: () => Navigator.pop(context),
+              onEditPressed: _isOwnProfile
+                  ? () async {
+                      final updated = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EditProfileScreen(),
+                        ),
+                      );
+                      if (updated == true) {
+                        await _loadData();
+                      }
+                    }
+                  : null,
+            ),
             const SizedBox(height: 120),
             _buildWhiteContent(),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildGreenHeader() {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          height: 210,
-          decoration: const BoxDecoration(
-            color: Color(0xFF6FC874),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10, left: 20, right: 20, bottom: 20),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: const Icon(
-                          Icons.arrow_back,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                      if (_isOwnProfile)
-                        GestureDetector(
-                          onTap: () async {
-                            final updated = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const EditProfileScreen(),
-                              ),
-                            );
-                            if (updated == true) {
-                              _loadData();
-                            }
-                          },
-                          child: const Icon(
-                            Icons.edit,
-                            color: Colors.white,
-                            size: 32,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 110,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 6),
-                color: _userProfile?.imagePath != null 
-                    ? Colors.white 
-                    : const Color.fromARGB(255, 48, 48, 48),
-              ),
-              child: ClipOval(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: Colors.white))
-                    : _userProfile?.imagePath != null
-                        ? Image.network(
-                            _userProfile!.imagePath!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) {
-                              return const Icon(
-                                Icons.person,
-                                size: 80,
-                                color: Colors.white,
-                              );
-                            },
-                          )
-                        : const Icon(
-                            Icons.person,
-                            size: 80,
-                            color: Colors.white,
-                          ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -286,100 +217,28 @@ class _ProfilePageState extends State<ProfilePage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    int totalCount = myFinds.length + (_isExpert ? myReviews.length : 0);
-
     return Column(
       children: [
         Text(
           _userProfile?.name ?? _userModel?.username ?? 'Fossil Hunter',
-          style: const TextStyle(
-            fontSize: 35,
-            color: Colors.black,
-          ),
+          style: const TextStyle(fontSize: 35, color: Colors.black),
         ),
         const SizedBox(height: 8),
         Text(
           _userProfile?.title ?? (_isExpert ? 'Expert Reviewer' : 'Beginner Fossil Hunter'),
-          style: TextStyle(
-            fontSize: 20,
-            color: Colors.grey[700],
-          ),
+          style: TextStyle(fontSize: 20, color: Colors.grey[700]),
         ),
         const SizedBox(height: 8),
-        _buildExperienceStars(),
+        ExperienceStars(
+          experienceLevel: _userProfile?.experienceLevel ?? 'Beginner',
+        ),
         const SizedBox(height: 30),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildStatColumn(myFinds.length.toString(), 'Finds'),
-            if (_isExpert) ...[
-              const SizedBox(width: 40),
-              _buildStatColumn(myReviews.length.toString(), 'Reviews'),
-            ],
-          ],
+        ProfileStats(
+          findsCount: myFinds.length,
+          reviewsCount: myReviews.length,
+          isExpert: _isExpert,
         ),
       ],
-    );
-  }
-
-  Widget _buildStatColumn(String count, String label) {
-    return Column(
-      children: [
-        Text(
-          count,
-          style: const TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 16,
-            color: Colors.black87,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildExperienceStars() {
-    int starCount = 0;
-    String experienceLevel = _userProfile?.experienceLevel ?? 'Beginner';
-    
-    switch (experienceLevel) {
-      case 'Beginner':
-        starCount = 1;
-        break;
-      case 'Amateur':
-        starCount = 2;
-        break;
-      case 'Intermediate':
-        starCount = 3;
-        break;
-      case 'Advanced':
-        starCount = 4;
-        break;
-      case 'Expert':
-        starCount = 5;
-        break;
-      default:
-        starCount = 1;
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        5,
-        (index) => Icon(
-          index < starCount ? Icons.star : Icons.star_border,
-          color: const Color(0xFF6FC874),
-          size: 20,
-        ),
-      ),
     );
   }
 
@@ -394,25 +253,17 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const Text(
                 'Recent Reviews',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
               ),
               GestureDetector(
                 onTap: _viewAllReviews,
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF6FC874),
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.arrow_forward,
-                    color: Colors.white,
-                    size: 16,
-                  ),
+                  child: const Icon(Icons.arrow_forward, color: Colors.white, size: 16),
                 ),
               ),
             ],
@@ -458,25 +309,17 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const Text(
                 'Recent Finds',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
               ),
               GestureDetector(
                 onTap: _viewAllFinds,
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF6FC874),
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.arrow_forward,
-                    color: Colors.white,
-                    size: 16,
-                  ),
+                  child: const Icon(Icons.arrow_forward, color: Colors.white, size: 16),
                 ),
               ),
             ],
@@ -532,7 +375,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF6FC874),
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Row(
@@ -637,11 +480,9 @@ class _ProfilePageState extends State<ProfilePage> {
           child: ElevatedButton(
             onPressed: _navigateToCollection,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6FC874),
+              backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
             ),
             child: Text(
               _isOwnProfile ? 'Back to Collection' : 'View Collection',
@@ -677,10 +518,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: isDestructive ? Colors.red : Colors.black54,
-        ),
+        leading: Icon(icon, color: isDestructive ? Colors.red : Colors.black54),
         title: Text(
           title,
           style: TextStyle(
@@ -714,7 +552,7 @@ class UserCollectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -793,7 +631,7 @@ class UserCollectionScreen extends StatelessWidget {
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF6FC874),
+                                    color: AppColors.primary,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: const Row(
