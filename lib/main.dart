@@ -91,7 +91,7 @@ class MainPageView extends StatefulWidget {
 }
 
 class _MainPageViewState extends State<MainPageView> {
-  final PageController _pageController = PageController(initialPage: 1); // Start at Collection (middle)
+  final PageController _pageController = PageController(initialPage: 1);
   int _currentPage = 1;
   bool _showPanel = false;
 
@@ -108,21 +108,19 @@ class _MainPageViewState extends State<MainPageView> {
               setState(() => _currentPage = page);
             },
             children: const [
-              MapScreen(),        // Page 0 (left)
-              CollectionScreen(), // Page 1 (middle)
-              ScanScreen(),       // Page 2 (right)
+              MapScreen(),
+              CollectionScreen(),
+              ScanScreen(),
             ],
           ),
           
-          // Badge overlay (top left on collection page only)
           if (_currentPage == 1 && currentUserId != null)
             Positioned(
               top: 50,
-              left: 20,
+              right: 70,
               child: _buildBadge(currentUserId),
             ),
 
-          // Page indicators
           Positioned(
             bottom: 40,
             left: 0,
@@ -130,16 +128,15 @@ class _MainPageViewState extends State<MainPageView> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildPageIndicator(0), // Map
+                _buildPageIndicator(0),
                 const SizedBox(width: 10),
-                _buildPageIndicator(1), // Collection
+                _buildPageIndicator(1),
                 const SizedBox(width: 10),
-                _buildPageIndicator(2), // Scan
+                _buildPageIndicator(2),
               ],
             ),
           ),
 
-          // Panel overlay for regular users
           if (_showPanel)
             Positioned.fill(
               child: GestureDetector(
@@ -176,7 +173,6 @@ class _MainPageViewState extends State<MainPageView> {
 
   Widget _buildBadge(String userId) {
     if (widget.userRole == 'expert') {
-      // Experts see "Waiting for Reviews" - all pending fossils
       return StreamBuilder(
         stream: FirestoreService().getUnreviewedFossils(),
         builder: (context, snapshot) {
@@ -223,7 +219,6 @@ class _MainPageViewState extends State<MainPageView> {
         },
       );
     } else {
-      // Users see their own pending count - opens panel
       return StreamBuilder(
         stream: FirestoreService().getUserPendingFossils(userId),
         builder: (context, snapshot) {

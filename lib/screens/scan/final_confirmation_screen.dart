@@ -24,6 +24,18 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
   bool _submitted = false;
   String? _error;
 
+  List<String> _extractTags() {
+    List<String> tags = [];
+    
+    widget.userAnswers.forEach((question, answer) {
+      if (answer.isNotEmpty && answer != 'The map is correct') {
+        tags.add(answer);
+      }
+    });
+    
+    return tags;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -266,6 +278,8 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
         images: takenPhotos,
       );
 
+      List<String> userTags = _extractTags();
+
       FossilModel fossil = FossilModel(
         id: fossilId,
         name: 'Shark Tooth',
@@ -278,7 +292,7 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
         aiDescription: 'Shark teeth are common fossils found along Dutch beaches. '
             'They are usually triangular, dark-colored, and have a smooth enamel surface.',
         matchPercent: 82,
-        tags: ['Triangular', 'Smooth', 'Dark Grey'],
+        tags: userTags,
         userAnswers: widget.userAnswers,
       );
 

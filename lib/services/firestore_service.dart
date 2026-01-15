@@ -93,6 +93,17 @@ class FirestoreService {
             .toList());
   }
 
+  Stream<List<FossilModel>> getExpertReviewedFossils(String expertId) {
+    return _firestore
+        .collection('fossils')
+        .where('expertId', isEqualTo: expertId)
+        .where('status', isEqualTo: 'approved')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs.map((doc) => FossilModel.fromFirestore(doc)).toList();
+        });
+  }
+
   Future<void> updateExpertReview({
     required String fossilId,
     String? correctedName,

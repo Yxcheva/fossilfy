@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'scan_progress.dart';
 import 'analysis_screen.dart';
@@ -9,10 +10,12 @@ class ChatbotScreen extends StatefulWidget {
   State<ChatbotScreen> createState() => _ChatbotScreenState();
 }
 
-class _ChatbotScreenState extends State<ChatbotScreen> {
+class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProviderStateMixin {
   int _questionIndex = 0;
   final Map<String, String> _userAnswers = {};
   final Map<int, TextEditingController> _textControllers = {};
+  bool _isTyping = false;
+  bool _showQuestion = false;
 
   final List<Map<String, dynamic>> _questions = [
     {
@@ -35,6 +38,28 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _showQuestionWithDelay();
+  }
+
+  void _showQuestionWithDelay() {
+    setState(() {
+      _isTyping = true;
+      _showQuestion = false;
+    });
+
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) {
+        setState(() {
+          _isTyping = false;
+          _showQuestion = true;
+        });
+      }
+    });
+  }
+
+  @override
   void dispose() {
     for (var controller in _textControllers.values) {
       controller.dispose();
@@ -47,6 +72,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       _userAnswers[_questions[questionIndex]['question']] = answer;
       _questionIndex++;
     });
+
+    if (_questionIndex < _questions.length) {
+      _showQuestionWithDelay();
+    }
   }
 
   void _handleCustomAnswer(int questionIndex) {
@@ -56,6 +85,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         _userAnswers[_questions[questionIndex]['question']] = controller.text;
         _questionIndex++;
       });
+
+      if (_questionIndex < _questions.length) {
+        _showQuestionWithDelay();
+      }
     }
   }
 
@@ -78,94 +111,158 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               itemBuilder: (context, index) {
                 if (index >= _questions.length) return const SizedBox.shrink();
                 final data = _questions[index];
+                final isCurrentQuestion = index == _questionIndex;
+
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[200],
-                        borderRadius: BorderRadius.circular(20),
+                    AnimatedOpacity(
+                      opacity: index <= _questionIndex ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 300),
+                      child: AnimatedSlide(
+                        offset: index <= _questionIndex ? Offset.zero : const Offset(-0.3, 0),
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOut,
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(data['question']),
+                        ),
                       ),
-                      child: Text(data['question']),
                     ),
-                    if (data['isMap'] == true)
+
+                    if (isCurrentQuestion && _isTyping)
                       Container(
-                        height: 150,
+                        padding: const EdgeInsets.all(16),
                         margin: const EdgeInsets.symmetric(vertical: 8),
-                        color: Colors.grey[300],
-                        alignment: Alignment.center,
-                        child: const Text("Map Placeholder"),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[200],
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _TypingIndicator(),
+                          ],
+                        ),
                       ),
-                    if (index == _questionIndex) ...[
+
+                    if (data['isMap'] == true && isCurrentQuestion && _showQuestion)
+                      AnimatedOpacity(
+                        opacity: _showQuestion ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 400),
+                        child: Container(
+                          height: 150,
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text("Map Placeholder"),
+                        ),
+                      ),
+
+                    if (isCurrentQuestion && _showQuestion) ...[
                       ...data['answers'].map<Widget>((answer) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: const BorderSide(color: Colors.grey),
+                        return AnimatedOpacity(
+                          opacity: _showQuestion ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 400),
+                          child: AnimatedSlide(
+                            offset: _showQuestion ? Offset.zero : const Offset(0.3, 0),
+                            duration: const Duration(milliseconds: 400),
+                            curve: Curves.easeOut,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: Colors.black,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                    side: const BorderSide(color: Colors.grey),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                onPressed: () => _handleAnswer(index, answer),
+                                child: Text(answer),
                               ),
-                              elevation: 0,
                             ),
-                            onPressed: () => _handleAnswer(index, answer),
-                            child: Text(answer),
                           ),
                         );
                       }).toList(),
                       const SizedBox(height: 10),
-                      const Text(
-                        'Or type your own answer:',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _textControllers.putIfAbsent(
-                                index,
-                                () => TextEditingController(),
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Type here...',
-                                filled: true,
-                                fillColor: Colors.grey[100],
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                              ),
+                      AnimatedOpacity(
+                        opacity: _showQuestion ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 400),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Or type your own answer:',
+                              style: TextStyle(fontSize: 12, color: Colors.grey),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            onPressed: () => _handleCustomAnswer(index),
-                            icon: const Icon(Icons.send),
-                            color: const Color(0xFF6CC26D),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _textControllers.putIfAbsent(
+                                      index,
+                                      () => TextEditingController(),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Type here...',
+                                      filled: true,
+                                      fillColor: Colors.grey[100],
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: () => _handleCustomAnswer(index),
+                                  icon: const Icon(Icons.send),
+                                  color: const Color(0xFF6CC26D),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ],
+
                     if (index < _questionIndex)
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          margin: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFDCF8C6),
-                            borderRadius: BorderRadius.all(Radius.circular(20)),
+                        child: AnimatedOpacity(
+                          opacity: 1.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: AnimatedSlide(
+                            offset: Offset.zero,
+                            duration: const Duration(milliseconds: 400),
+                            curve: Curves.easeOut,
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFDCF8C6),
+                                borderRadius: BorderRadius.all(Radius.circular(20)),
+                              ),
+                              child: Text(_userAnswers[data['question']] ?? ''),
+                            ),
                           ),
-                          child: Text(_userAnswers[data['question']] ?? ''),
                         ),
                       ),
                   ],
@@ -187,6 +284,57 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               child: const Icon(Icons.arrow_forward, color: Colors.white),
             )
           : null,
+    );
+  }
+}
+
+class _TypingIndicator extends StatefulWidget {
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(3, (index) {
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final delay = index * 0.2;
+            final value = (_controller.value - delay) % 1.0;
+            final opacity = (math.sin(value * math.pi * 2) + 1) / 2;
+            
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: Colors.grey.withOpacity(0.3 + (opacity * 0.7)),
+                shape: BoxShape.circle,
+              ),
+            );
+          },
+        );
+      }),
     );
   }
 }

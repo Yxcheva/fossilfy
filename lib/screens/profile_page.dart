@@ -23,11 +23,13 @@ class _ProfilePageState extends State<ProfilePage> {
   final UserProfileService _profileService = UserProfileService();
   final AuthService _authService = AuthService();
   
-  List<FossilModel> myCollection = [];
+  List<FossilModel> myFinds = [];
+  List<FossilModel> myReviews = [];
   UserProfile? _userProfile;
   UserModel? _userModel;
   bool _isLoading = true;
   bool _isOwnProfile = true;
+  bool _isExpert = false;
   late String _targetUserId;
 
   @override
@@ -45,15 +47,27 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_targetUserId.isEmpty) return;
 
     _userModel = await _authService.getUserData(_targetUserId);
+    _isExpert = _userModel?.role == 'expert';
+    
     final profile = await _profileService.loadUserProfile(_targetUserId);
 
     _firestoreService.getUserApprovedFossils(_targetUserId).listen((fossils) {
       if (mounted) {
         setState(() {
-          myCollection = fossils;
+          myFinds = fossils;
         });
       }
     });
+
+    if (_isExpert) {
+      _firestoreService.getExpertReviewedFossils(_targetUserId).listen((fossils) {
+        if (mounted) {
+          setState(() {
+            myReviews = fossils;
+          });
+        }
+      });
+    }
 
     if (mounted) {
       setState(() {
@@ -96,7 +110,10 @@ class _ProfilePageState extends State<ProfilePage> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => UserCollectionScreen(userId: _targetUserId),
+          builder: (context) => UserCollectionScreen(
+            userId: _targetUserId,
+            showFinds: true,
+          ),
         ),
       );
     }
@@ -106,7 +123,22 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => UserCollectionScreen(userId: _targetUserId),
+        builder: (context) => UserCollectionScreen(
+          userId: _targetUserId,
+          showFinds: true,
+        ),
+      ),
+    );
+  }
+
+  void _viewAllReviews() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => UserCollectionScreen(
+          userId: _targetUserId,
+          showFinds: false,
+        ),
       ),
     );
   }
@@ -236,7 +268,11 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             _buildProfileInfo(),
             const SizedBox(height: 30),
-            if (myCollection.isNotEmpty) _buildRecentFindsSection(),
+            if (_isExpert && myReviews.isNotEmpty) ...[
+              _buildRecentReviewsSection(),
+              const SizedBox(height: 20),
+            ],
+            if (myFinds.isNotEmpty) _buildRecentFindsSection(),
             const SizedBox(height: 20),
             _buildMenuSection(),
           ],
@@ -250,6 +286,8 @@ class _ProfilePageState extends State<ProfilePage> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    int totalCount = myFinds.length + (_isExpert ? myReviews.length : 0);
+
     return Column(
       children: [
         Text(
@@ -261,7 +299,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 8),
         Text(
-          _userProfile?.title ?? 'Beginner Fossil Hunter',
+          _userProfile?.title ?? (_isExpert ? 'Expert Reviewer' : 'Beginner Fossil Hunter'),
           style: TextStyle(
             fontSize: 20,
             color: Colors.grey[700],
@@ -270,8 +308,25 @@ class _ProfilePageState extends State<ProfilePage> {
         const SizedBox(height: 8),
         _buildExperienceStars(),
         const SizedBox(height: 30),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _buildStatColumn(myFinds.length.toString(), 'Finds'),
+            if (_isExpert) ...[
+              const SizedBox(width: 40),
+              _buildStatColumn(myReviews.length.toString(), 'Reviews'),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatColumn(String count, String label) {
+    return Column(
+      children: [
         Text(
-          '${myCollection.length}',
+          count,
           style: const TextStyle(
             fontSize: 48,
             fontWeight: FontWeight.bold,
@@ -279,9 +334,9 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Fossils Found',
-          style: TextStyle(
+        Text(
+          label,
+          style: const TextStyle(
             fontSize: 16,
             color: Colors.black87,
             fontWeight: FontWeight.w500,
@@ -328,6 +383,70 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Widget _buildRecentReviewsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Recent Reviews',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              GestureDetector(
+                onTap: _viewAllReviews,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF6FC874),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 180,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: myReviews.length,
+            itemBuilder: (context, index) {
+              final fossil = myReviews[index];
+              return Container(
+                width: 140,
+                margin: const EdgeInsets.only(right: 10),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => FossilDetailScreen(fossil: fossil),
+                      ),
+                    );
+                  },
+                  child: _buildFossilCard(fossil, isReview: true),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildRecentFindsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,8 +468,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 onTap: _viewAllFinds,
                 child: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6FC874),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF6FC874),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -367,9 +486,9 @@ class _ProfilePageState extends State<ProfilePage> {
           height: 180,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: myCollection.length,
+            itemCount: myFinds.length,
             itemBuilder: (context, index) {
-              final fossil = myCollection[index];
+              final fossil = myFinds[index];
               return Container(
                 width: 140,
                 margin: const EdgeInsets.only(right: 10),
@@ -382,7 +501,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     );
                   },
-                  child: _buildFossilCard(fossil),
+                  child: _buildFossilCard(fossil, isReview: false),
                 ),
               );
             },
@@ -392,7 +511,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildFossilCard(FossilModel fossil) {
+  Widget _buildFossilCard(FossilModel fossil, {required bool isReview}) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
@@ -406,9 +525,37 @@ class _ProfilePageState extends State<ProfilePage> {
               child: const Icon(Icons.image, size: 50, color: Colors.white54),
             ),
           ),
-
+          if (isReview)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF6FC874),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.verified, color: Colors.white, size: 12),
+                    SizedBox(width: 4),
+                    Text(
+                      'Reviewed',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Positioned(
-            bottom: 0, left: 0, right: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -427,9 +574,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white, 
-                      fontWeight: FontWeight.bold, 
-                      fontSize: 14
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
                     ),
                   ),
                   if (fossil.scientificName != null)
@@ -438,8 +585,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white70, 
-                        fontSize: 10
+                        color: Colors.white70,
+                        fontSize: 10,
                       ),
                     ),
                 ],
@@ -464,26 +611,27 @@ class _ProfilePageState extends State<ProfilePage> {
           },
         ),
         const SizedBox(height: 10),
-        _buildMenuTile(
-          'Become an expert',
-          Icons.school,
-          () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Expert section coming soon!')),
-            );
-          },
-          hasDropdown: true,
-        ),
+        if (!_isExpert)
+          _buildMenuTile(
+            'Become an expert',
+            Icons.school,
+            () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Expert section coming soon!')),
+              );
+            },
+            hasDropdown: true,
+          ),
+        if (!_isExpert) const SizedBox(height: 10),
         if (_isOwnProfile) ...[
-          const SizedBox(height: 10),
           _buildMenuTile(
             'Logout',
             Icons.logout,
             _handleLogout,
             isDestructive: true,
           ),
+          const SizedBox(height: 20),
         ],
-        const SizedBox(height: 20),
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
@@ -510,9 +658,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildMenuTile(
-    String title, 
-    IconData icon, 
-    VoidCallback onTap, 
+    String title,
+    IconData icon,
+    VoidCallback onTap,
     {bool hasDropdown = false, bool isDestructive = false}
   ) {
     return Container(
@@ -530,8 +678,8 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: ListTile(
         leading: Icon(
-          icon, 
-          color: isDestructive ? Colors.red : Colors.black54
+          icon,
+          color: isDestructive ? Colors.red : Colors.black54,
         ),
         title: Text(
           title,
@@ -555,8 +703,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
 class UserCollectionScreen extends StatelessWidget {
   final String userId;
-  
-  const UserCollectionScreen({super.key, required this.userId});
+  final bool showFinds;
+
+  const UserCollectionScreen({
+    super.key,
+    required this.userId,
+    this.showFinds = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -569,21 +722,28 @@ class UserCollectionScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Collection', style: TextStyle(color: Colors.black)),
+        title: Text(
+          showFinds ? 'Collection' : 'Expert Reviews',
+          style: const TextStyle(color: Colors.black),
+        ),
       ),
       body: StreamBuilder<List<FossilModel>>(
-        stream: FirestoreService().getUserApprovedFossils(userId),
+        stream: showFinds
+            ? FirestoreService().getUserApprovedFossils(userId)
+            : FirestoreService().getExpertReviewedFossils(userId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          
+
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No fossils found'));
+            return Center(
+              child: Text(showFinds ? 'No fossils found' : 'No reviews yet'),
+            );
           }
 
           final fossils = snapshot.data!;
-          
+
           return ListView.separated(
             padding: const EdgeInsets.all(20),
             itemCount: fossils.length,
@@ -610,16 +770,50 @@ class UserCollectionScreen extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(24),
-                        child: AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: Image.network(
-                            fossil.imageUrls.first,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) => Container(
-                              color: Colors.grey[300],
-                              child: const Icon(Icons.image, size: 50),
+                        child: Stack(
+                          children: [
+                            AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: Image.network(
+                                fossil.imageUrls.first,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stack) => Container(
+                                  color: Colors.grey[300],
+                                  child: const Icon(Icons.image, size: 50),
+                                ),
+                              ),
                             ),
-                          ),
+                            if (!showFinds)
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF6FC874),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.verified, color: Colors.white, size: 14),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Reviewed',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       Padding(
