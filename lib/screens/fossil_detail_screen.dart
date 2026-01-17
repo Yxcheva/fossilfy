@@ -7,10 +7,11 @@ import '../models/user_profile.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/widgets/cached_image.dart';
+import '../widgets/comments_section.dart';
 
 class FossilDetailScreen extends StatefulWidget {
   final FossilModel fossil;
-  
+
   const FossilDetailScreen({super.key, required this.fossil});
 
   @override
@@ -22,6 +23,7 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
   final UserProfileService _profileService = UserProfileService();
   int _currentPage = 0;
   bool _isImageExpanded = false;
+  bool _commentsExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +55,47 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               const SizedBox(height: 25),
               if (widget.fossil.tags.isNotEmpty) _buildUserIdentification(),
               _buildAIAnalysis(),
-              if (widget.fossil.expertComments != null && 
+              if (widget.fossil.expertComments != null &&
                   widget.fossil.expertComments!.isNotEmpty &&
-                  widget.fossil.expertId != null) 
+                  widget.fossil.expertId != null)
                 _buildExpertReview(),
+
+              const Divider(height: 40, thickness: 1),
+              _buildCommentsToggleRow(),
+              if (_commentsExpanded) ...[
+                const SizedBox(height: 12),
+                CommentsSection(fossilId: widget.fossil.id),
+                const SizedBox(height: 20),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommentsToggleRow() {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => setState(() => _commentsExpanded = !_commentsExpanded),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Icon(
+              _commentsExpanded ? Icons.chat_bubble : Icons.chat_bubble_outline,
+              color: AppColors.primary,
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Comments',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[900],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -171,7 +208,9 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               if (profileSnapshot.data!.imagePath != null) {
                 avatar = CircleAvatar(
                   radius: 15,
-                  backgroundImage: NetworkImage(profileSnapshot.data!.imagePath!),
+                  backgroundImage: NetworkImage(
+                    profileSnapshot.data!.imagePath!,
+                  ),
                   backgroundColor: Colors.grey[400],
                 );
               } else {
@@ -265,11 +304,7 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
         const SizedBox(height: 10),
         Text(
           widget.fossil.aiDescription,
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.5,
-            color: Colors.grey[800],
-          ),
+          style: TextStyle(fontSize: 15, height: 1.5, color: Colors.grey[800]),
         ),
         const SizedBox(height: 25),
       ],
@@ -291,7 +326,9 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
               if (expertProfileSnapshot.data!.imagePath != null) {
                 expertAvatar = CircleAvatar(
                   radius: 20,
-                  backgroundImage: NetworkImage(expertProfileSnapshot.data!.imagePath!),
+                  backgroundImage: NetworkImage(
+                    expertProfileSnapshot.data!.imagePath!,
+                  ),
                   backgroundColor: AppColors.primary,
                 );
               } else {
@@ -308,7 +345,8 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                   ),
                 );
               }
-            } else if (expertUserSnapshot.hasData && expertUserSnapshot.data != null) {
+            } else if (expertUserSnapshot.hasData &&
+                expertUserSnapshot.data != null) {
               expertName = expertUserSnapshot.data!.username;
               expertAvatar = CircleAvatar(
                 radius: 20,
@@ -399,7 +437,7 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  if (widget.fossil.correctedName != null && 
+                  if (widget.fossil.correctedName != null &&
                       widget.fossil.correctedName != widget.fossil.name) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
