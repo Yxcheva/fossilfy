@@ -26,6 +26,7 @@ dependencies:
   cached_network_image: ^3.3.1
   flutter_cache_manager: ^3.3.1
   model_viewer_plus: ^1.7.2
+  timeago: ^3.6.1
 
 dev_dependencies:
   flutter_test:
