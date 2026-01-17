@@ -7,6 +7,7 @@ import '../models/user_profile.dart';
 import '../core/constants/app_colors.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/widgets/cached_image.dart';
+import 'ar/ar_view_screen.dart';
 
 class FossilDetailScreen extends StatefulWidget {
   final FossilModel fossil;
@@ -22,6 +23,17 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
   final UserProfileService _profileService = UserProfileService();
   int _currentPage = 0;
   bool _isImageExpanded = false;
+
+  void _openARView() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ARViewScreen(
+          fossilName: widget.fossil.correctedName ?? widget.fossil.name,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,19 +82,63 @@ class _FossilDetailScreenState extends State<FossilDetailScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         height: _isImageExpanded ? 500 : 300,
-        child: PageView.builder(
-          controller: _pageController,
-          onPageChanged: (index) => setState(() => _currentPage = index),
-          itemCount: widget.fossil.imageUrls.length,
-          itemBuilder: (context, index) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: CachedImage(
-                imageUrl: widget.fossil.imageUrls[index],
-                fit: BoxFit.cover,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              onPageChanged: (index) => setState(() => _currentPage = index),
+              itemCount: widget.fossil.imageUrls.length,
+              itemBuilder: (context, index) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: CachedImage(
+                    imageUrl: widget.fossil.imageUrls[index],
+                    fit: BoxFit.cover,
+                  ),
+                );
+              },
+            ),
+            Positioned(
+              bottom: 16,
+              right: 16,
+              child: GestureDetector(
+                onTap: _openARView,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.view_in_ar,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'View in AR',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
