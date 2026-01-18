@@ -16,9 +16,7 @@ import 'widgets/review_panel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -83,7 +81,7 @@ class AuthWrapper extends StatelessWidget {
 
 class MainPageView extends StatefulWidget {
   final String userRole;
-  
+
   const MainPageView({super.key, required this.userRole});
 
   @override
@@ -98,7 +96,7 @@ class _MainPageViewState extends State<MainPageView> {
   @override
   Widget build(BuildContext context) {
     String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    
+
     return Scaffold(
       body: Stack(
         children: [
@@ -107,19 +105,11 @@ class _MainPageViewState extends State<MainPageView> {
             onPageChanged: (int page) {
               setState(() => _currentPage = page);
             },
-            children: const [
-              MapScreen(),
-              CollectionScreen(),
-              ScanScreen(),
-            ],
+            children: [MapScreen(), CollectionScreen(), ScanScreen()],
           ),
-          
+
           if (_currentPage == 1 && currentUserId != null)
-            Positioned(
-              top: 50,
-              right: 20,
-              child: _buildBadge(currentUserId),
-            ),
+            Positioned(top: 50, right: 20, child: _buildBadge(currentUserId)),
 
           Positioned(
             bottom: 40,
@@ -229,7 +219,9 @@ class _MainPageViewState extends State<MainPageView> {
       width: _currentPage == index ? 20 : 10,
       height: 10,
       decoration: BoxDecoration(
-        color: _currentPage == index ? const Color(0xFF6CC26D) : Colors.grey[300],
+        color: _currentPage == index
+            ? const Color(0xFF6CC26D)
+            : Colors.grey[300],
         borderRadius: BorderRadius.circular(5),
       ),
     );
