@@ -1,16 +1,44 @@
-# fossilfy_app
+# Fossilfy (Flutter)
 
-A new Flutter project.
+Fossilfy is a **university proof-of-concept** mobile app developed as an industry project in collaboration with **Naturalis Biodiversity Centre**. The goal is to support fossil hunters on the beach with **AI-assisted identification**, plus community features for sharing and discussing finds.
 
-## Getting Started
+## What this app does
 
-This project is a starting point for a Flutter application.
+- Help users **scan/identify** fossils (camera-based flow)
+- Let users **browse** fossil posts and open a **detail page** with analysis/info
+- Support a **community layer** (comments, profiles)
+- Provide a **map** experience with fossil hotspots and a fog-of-war style exploration overlay
 
-A few resources to get you started if this is your first Flutter project:
+## Features
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- **Auth flow**: splash → login → signup
+- **Collections feed**: browse fossil find posts
+- **Fossil detail**: images, metadata, AI analysis, and expert info (when available)
+- **Comments per fossil post**:
+  - Stored in Firestore subcollection: `fossils/{fossilId}/comments`
+  - Authenticated users can create comments
+  - Users can delete their own comments
+  - Expert badge support (based on `users.isExpert`)
+- **Profile & edit profile**:
+  - Update name/title and experience level (shown as stars)
+  - Upload/change profile picture (camera/gallery)
+- **Scan**: dedicated scan flow that opens the camera and guides users into identification
+- **Fossil Map**: Google Maps-based hotspot map with fog-of-war exploration overlay
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Tech stack
+
+- **Flutter** (Dart)
+- **Firebase** (project-dependent): Authentication, Cloud Firestore, Storage
+- **Google Maps**: `google_maps_flutter`
+
+## Getting started
+
+### Prerequisites
+- Flutter SDK installed (`flutter --version`)
+- Xcode (iOS) and/or Android Studio (Android)
+- A Firebase project (for backend-enabled features)
+- A Google Maps API key (for the map screen)
+
+### Install dependencies
+````bash
+flutter pub get
