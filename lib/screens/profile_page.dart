@@ -12,6 +12,7 @@ import 'profile/widgets/profile_stats.dart';
 import 'profile/widgets/experience_stars.dart';
 import 'fossil_detail_screen.dart';
 import 'edit_profile_screen.dart';
+import 'training_zone/training_zone_screen.dart';
 
 class ProfilePage extends StatefulWidget {
   final String? viewingUserId;
@@ -448,8 +449,11 @@ class _ProfilePageState extends State<ProfilePage> {
           'Try Fossil Quiz',
           Icons.quiz,
           () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Quiz feature coming soon!')),
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const TrainingZoneScreen(),
+              ),
             );
           },
         ),
