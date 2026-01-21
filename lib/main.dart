@@ -93,6 +93,14 @@ class _MainPageViewState extends State<MainPageView> {
   int _currentPage = 1;
   bool _showPanel = false;
 
+  void _goToPage(int page) {
+    _pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -214,15 +222,17 @@ class _MainPageViewState extends State<MainPageView> {
   }
 
   Widget _buildPageIndicator(int index) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      width: _currentPage == index ? 20 : 10,
-      height: 10,
-      decoration: BoxDecoration(
-        color: _currentPage == index
-            ? const Color(0xFF6CC26D)
-            : Colors.grey[300],
-        borderRadius: BorderRadius.circular(5),
+    final isActive = _currentPage == index;
+    return GestureDetector(
+      onTap: () => _goToPage(index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        width: isActive ? 20 : 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF6CC26D) : Colors.grey[300],
+          borderRadius: BorderRadius.circular(5),
+        ),
       ),
     );
   }

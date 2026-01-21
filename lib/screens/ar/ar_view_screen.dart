@@ -24,7 +24,7 @@ class _ARViewScreenState extends State<ARViewScreen> {
           ModelViewer(
             backgroundColor: const Color(0xFF1a1a1a),
             src: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BrainStem/glTF-Binary/BrainStem.glb',
-            alt: 'T-Rex Skeleton',
+            alt: '3D Fossil Model',
             ar: true,
             arModes: const ['scene-viewer', 'webxr', 'quick-look'],
             autoRotate: true,
@@ -127,7 +127,7 @@ class _ARViewScreenState extends State<ARViewScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  widget.fossilName,
+                  '3D Model',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
@@ -304,4 +304,3 @@ class _ARViewScreenState extends State<ARViewScreen> {
     );
   }
 }
-

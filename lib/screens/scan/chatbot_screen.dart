@@ -19,6 +19,11 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
 
   final List<Map<String, dynamic>> _questions = [
     {
+      'question': 'What do you think this fossil is? (Enter your best guess)',
+      'answers': [],
+      'requiresText': true,
+    },
+    {
       'question': 'What is the shape of the object?',
       'answers': ['Triangular/Pointed', 'Rounded/Oval', 'Long/Thin', 'Irregular/No Shape'],
     },
@@ -112,6 +117,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                 if (index >= _questions.length) return const SizedBox.shrink();
                 final data = _questions[index];
                 final isCurrentQuestion = index == _questionIndex;
+                final requiresText = data['requiresText'] == true;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +173,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                         ),
                       ),
 
-                    if (isCurrentQuestion && _showQuestion) ...[
+                    if (isCurrentQuestion && _showQuestion && !requiresText) ...[
                       ...data['answers'].map<Widget>((answer) {
                         return AnimatedOpacity(
                           opacity: _showQuestion ? 1.0 : 0.0,
@@ -195,16 +201,19 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                           ),
                         );
                       }).toList(),
-                      const SizedBox(height: 10),
+                      if (data['answers'].isNotEmpty) const SizedBox(height: 10),
+                    ],
+
+                    if (isCurrentQuestion && _showQuestion)
                       AnimatedOpacity(
                         opacity: _showQuestion ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 400),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Or type your own answer:',
-                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                            Text(
+                              requiresText ? 'Type your answer:' : 'Or type your own answer:',
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -216,7 +225,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                                       () => TextEditingController(),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: 'Type here...',
+                                      hintText: requiresText ? 'Enter fossil name...' : 'Type here...',
                                       filled: true,
                                       fillColor: Colors.grey[100],
                                       border: OutlineInputBorder(
@@ -228,6 +237,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                                         vertical: 12,
                                       ),
                                     ),
+                                    textCapitalization: TextCapitalization.words,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -241,7 +251,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                           ],
                         ),
                       ),
-                    ],
 
                     if (index < _questionIndex)
                       Align(

@@ -28,12 +28,24 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
     List<String> tags = [];
     
     widget.userAnswers.forEach((question, answer) {
-      if (answer.isNotEmpty && answer != 'The map is correct') {
+      if (answer.isNotEmpty && 
+          answer != 'The map is correct' && 
+          !question.toLowerCase().contains('what do you think')) {
         tags.add(answer);
       }
     });
     
     return tags;
+  }
+
+  String _getUserFossilName() {
+    // Get the user's fossil name from the first question
+    for (var entry in widget.userAnswers.entries) {
+      if (entry.key.toLowerCase().contains('what do you think')) {
+        return entry.value.trim();
+      }
+    }
+    return 'Unknown Fossil';
   }
 
   @override
@@ -136,11 +148,52 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
                                 ),
                                 const SizedBox(height: 30),
                                 const Text(
+                                  'Your Identification',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 15),
+                                Container(
+                                  padding: const EdgeInsets.all(15),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE6F5E8),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.person, color: Color(0xFF6FC874)),
+                                          const SizedBox(width: 8),
+                                          const Text(
+                                            'Your Guess:',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        _getUserFossilName(),
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                const Text(
                                   'Your Answers',
                                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 15),
-                                ...widget.userAnswers.entries.map((entry) {
+                                ...widget.userAnswers.entries.where((entry) => 
+                                  !entry.key.toLowerCase().contains('what do you think')
+                                ).map((entry) {
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 15),
                                     padding: const EdgeInsets.all(15),
@@ -279,10 +332,11 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
       );
 
       List<String> userTags = _extractTags();
+      String userFossilName = _getUserFossilName();
 
       FossilModel fossil = FossilModel(
         id: fossilId,
-        name: 'Shark Tooth',
+        name: userFossilName,
         scientificName: 'Carcharhinus spp.',
         location: 'Zandvoort Beach, NL',
         imageUrls: imageUrls,

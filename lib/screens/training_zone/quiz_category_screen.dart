@@ -187,7 +187,7 @@ class QuizCategoryScreen extends StatelessWidget {
                             crossAxisCount: 2,
                             crossAxisSpacing: 16,
                             mainAxisSpacing: 16,
-                            childAspectRatio: 1.1,
+                            childAspectRatio: 0.9,
                           ),
                           itemCount: categories.length,
                           itemBuilder: (context, index) {
@@ -218,7 +218,7 @@ class QuizCategoryScreen extends StatelessWidget {
         );
       },
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -237,17 +237,21 @@ class QuizCategoryScreen extends StatelessWidget {
               category.icon,
               style: const TextStyle(fontSize: 40),
             ),
-            const SizedBox(height: 12),
-            Text(
-              category.name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-              maxLines: 2,
-            ),
             const SizedBox(height: 8),
+            Flexible(
+              child: Text(
+                category.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 6),
             Text(
               '${category.completedQuestions}/${category.totalQuestions} Done',
               textAlign: TextAlign.center,

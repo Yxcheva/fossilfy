@@ -166,19 +166,28 @@ class SoftTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final int maxLines;
+  final FocusNode? focusNode;
 
   const SoftTextField({
     super.key,
     required this.controller,
     required this.hint,
     this.maxLines = 1,
+    this.focusNode,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       maxLines: maxLines,
+      textInputAction: maxLines == 1 ? TextInputAction.done : TextInputAction.newline,
+      onSubmitted: (_) {
+        if (focusNode != null) {
+          focusNode!.unfocus();
+        }
+      },
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: Colors.grey.shade500),
