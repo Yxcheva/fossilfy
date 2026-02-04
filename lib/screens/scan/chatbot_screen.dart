@@ -17,6 +17,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
   bool _isTyping = false;
   bool _showQuestion = false;
 
+  // Reference image URL
+  static const String _referenceImageUrl = 
+    'https://firebasestorage.googleapis.com/v0/b/fossilfy-adf61.firebasestorage.app/o/reference_images%2Fclose-up-of-eindhoven-netherlands-map-with-red-pin-travel-concept-GDAW1E.jpg?alt=media&token=7b7c105f-7603-415a-9570-8c303a244377';
+
   final List<Map<String, dynamic>> _questions = [
     {
       'question': 'What do you think this fossil is? (Enter your best guess)',
@@ -162,14 +166,45 @@ class _ChatbotScreenState extends State<ChatbotScreen> with SingleTickerProvider
                         opacity: _showQuestion ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 400),
                         child: Container(
-                          height: 150,
+                          height: 200,
                           margin: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: Colors.grey[300],
                             borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey[400]!),
                           ),
-                          alignment: Alignment.center,
-                          child: const Text("Map Placeholder"),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.network(
+                            _referenceImageUrl,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Center(
+                                child: CircularProgressIndicator(
+                                  value: loadingProgress.expectedTotalBytes != null
+                                      ? loadingProgress.cumulativeBytesLoaded /
+                                          loadingProgress.expectedTotalBytes!
+                                      : null,
+                                  color: const Color(0xFF6CC26D),
+                                ),
+                              );
+                            },
+                            errorBuilder: (context, error, stackTrace) {
+                              return Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.map, size: 50, color: Colors.grey[400]),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Map Placeholder',
+                                      style: TextStyle(color: Colors.grey[600]),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
 

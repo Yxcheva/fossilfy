@@ -24,6 +24,10 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
   bool _submitted = false;
   String? _error;
 
+  // Reference image URL
+  static const String _referenceImageUrl = 
+    'https://firebasestorage.googleapis.com/v0/b/fossilfy-adf61.firebasestorage.app/o/reference_images%2Fclose-up-of-eindhoven-netherlands-map-with-red-pin-travel-concept-GDAW1E.jpg?alt=media&token=7b7c105f-7603-415a-9570-8c303a244377';
+
   List<String> _extractTags() {
     List<String> tags = [];
     
@@ -39,7 +43,6 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
   }
 
   String _getUserFossilName() {
-    // Get the user's fossil name from the first question
     for (var entry in widget.userAnswers.entries) {
       if (entry.key.toLowerCase().contains('what do you think')) {
         return entry.value.trim();
@@ -144,6 +147,53 @@ class _FinalConfirmationScreenState extends State<FinalConfirmationScreen> {
                                         ),
                                       );
                                     },
+                                  ),
+                                ),
+                                const SizedBox(height: 30),
+                                const Text(
+                                  'Location Reference',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 15),
+                                Container(
+                                  height: 200,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey[300]!),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.network(
+                                      _referenceImageUrl,
+                                      fit: BoxFit.cover,
+                                      loadingBuilder: (context, child, loadingProgress) {
+                                        if (loadingProgress == null) return child;
+                                        return Center(
+                                          child: CircularProgressIndicator(
+                                            value: loadingProgress.expectedTotalBytes != null
+                                                ? loadingProgress.cumulativeBytesLoaded /
+                                                    loadingProgress.expectedTotalBytes!
+                                                : null,
+                                            color: const Color(0xFF6CC26D),
+                                          ),
+                                        );
+                                      },
+                                      errorBuilder: (context, error, stackTrace) {
+                                        return Center(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.map, size: 50, color: Colors.grey[400]),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                'Map unavailable',
+                                                style: TextStyle(color: Colors.grey[600]),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 30),
